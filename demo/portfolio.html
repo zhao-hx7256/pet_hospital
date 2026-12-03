@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>作品集 · 宠物医院智慧诊疗系统</title>
+<style>
+    :root {
+        --teal: #0F766E;
+        --teal-d: #0B4F4A;
+        --teal-dd: #083F3B;
+        --teal-l: #EAF5F2;
+        --ink: #123445;
+        --mut: #5D7572;
+        --line: #DCE7E4;
+        --bg: #F4F7F6;
+        --warn: #B45309;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    body {
+        font-family: "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", sans-serif;
+        color: var(--ink);
+        background: #E9EFED;
+        font-size: 10.5pt;
+        line-height: 1.75;
+    }
+    .page {
+        width: 210mm;
+        min-height: 297mm;
+        margin: 0 auto 10mm;
+        padding: 17mm 16mm 14mm;
+        background: #fff;
+        position: relative;
+        overflow: hidden;
+    }
+    @media screen {
+        .page { box-shadow: 0 6px 28px rgba(18, 52, 69, .12); }
+    }
+    @media print {
+        @page { size: A4; margin: 0; }
+        body { background: #fff; }
+        .page { margin: 0; box-shadow: none; page-break-after: always; }
+        .page:last-child { page-break-after: auto; }
+    }
+
+    h1, h2, h3 { line-height: 1.35; font-weight: 700; }
+    h2 { font-size: 17pt; margin-bottom: 4mm; letter-spacing: .5px; }
+    h3 { font-size: 11.5pt; margin: 5mm 0 2mm; color: var(--teal-d); }
+    p { margin-bottom: 2.5mm; color: #24413F; }
+    .lead { color: var(--mut); font-size: 10pt; }
+    .kicker {
+        font-size: 8.5pt; letter-spacing: 2px; color: var(--teal);
+        font-weight: 700; text-transform: uppercase; margin-bottom: 2mm;
+    }
+    .rule { height: 1px; background: var(--line); margin: 4mm 0; }
+    .pgnum {
+        position: absolute; right: 16mm; bottom: 8mm;
+        font-size: 8.5pt; color: #9CB0AC; font-variant-numeric: tabular-nums;
+    }
+    .footmark {
+        position: absolute; left: 16mm; bottom: 8mm;
+        font-size: 8.5pt; color: #9CB0AC;
+    }
+
+    /* ---------- 封面 ---------- */
+    .cover { background: var(--teal-d); color: #fff; padding: 0; }
+    .cover .inner { position: absolute; inset: 0; padding: 24mm 20mm; display: flex; flex-direction: column; }
+    .cover .brand { display: flex; align-items: center; gap: 3mm; font-size: 10pt; letter-spacing: 1px; color: #BFE0DA; }
+    .cover h1 { font-size: 34pt; line-height: 1.25; margin-top: 26mm; letter-spacing: 1px; }
+    .cover h1 span { color: #7FD1C4; }
+    .cover .sub { margin-top: 6mm; font-size: 12.5pt; color: #CFE7E2; max-width: 130mm; line-height: 1.8; }
+    .cover .meta { margin-top: auto; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6mm; padding-top: 12mm; border-top: 1px solid rgba(255,255,255,.18); }
+    .cover .meta div b { display: block; font-size: 18pt; color: #fff; font-variant-numeric: tabular-nums; }
+    .cover .meta div span { font-size: 8.5pt; color: #9CC8C0; letter-spacing: 1px; }
+    .cover .note { margin-top: 10mm; font-size: 9pt; color: #9CC8C0; }
+    .paw { position: absolute; right: -20mm; bottom: -10mm; opacity: .07; }
+
+    /* ---------- 数字条 ---------- */
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4mm; margin: 4mm 0 6mm; }
+    .stat { border: 1px solid var(--line); border-radius: 3mm; padding: 4mm; background: #FBFDFC; }
+    .stat b { display: block; font-size: 19pt; color: var(--teal-d); font-variant-numeric: tabular-nums; line-height: 1.2; }
+    .stat span { font-size: 8.5pt; color: var(--mut); }
+
+    /* ---------- 表格 ---------- */
+    table { width: 100%; border-collapse: collapse; font-size: 9.5pt; margin: 3mm 0 4mm; }
+    th { background: var(--bg); text-align: left; padding: 2.2mm 3mm; font-weight: 700; color: var(--teal-d); border-bottom: 1px solid var(--line); }
+    td { padding: 2.2mm 3mm; border-bottom: 1px solid #EEF3F2; vertical-align: top; }
+    tr:last-child td { border-bottom: none; }
+    td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+    td:first-child code { white-space: nowrap; }
+
+    /* ---------- 卡片 / 两栏 ---------- */
+    .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; }
+    .cols-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4mm; }
+    .card { border: 1px solid var(--line); border-radius: 3mm; padding: 4.5mm; background: #fff; }
+    .card h3 { margin-top: 0; }
+    .card p:last-child { margin-bottom: 0; }
+    .quote { background: var(--teal-l); border-left: 3px solid var(--teal); padding: 4mm 5mm; border-radius: 0 2mm 2mm 0; margin: 3mm 0; }
+    .quote p { margin: 0; color: #14514B; }
+
+    ul { padding-left: 5mm; }
+    li { margin-bottom: 1.4mm; }
+    .tight li { margin-bottom: .8mm; }
+    code { font-family: "SF Mono", Consolas, monospace; font-size: 9pt; background: var(--bg); padding: .3mm 1.2mm; border-radius: 1mm; color: #0B4F4A; }
+
+    /* ---------- 截图 ---------- */
+    .shot { border: 1px solid var(--line); border-radius: 2.5mm; overflow: hidden; background: #fff; }
+    .shot img { display: block; width: 100%; }
+    .shot-cap { font-size: 8.5pt; color: var(--mut); margin: 1.5mm 0 4mm; }
+    .shot-cap b { color: var(--ink); }
+    .dark-plate { background: var(--teal-dd); border-radius: 3mm; padding: 3mm; }
+    .dark-plate img { display: block; width: 100%; }
+
+    /* ---------- 流程图 ---------- */
+    .flow { display: flex; align-items: stretch; gap: 0; margin: 4mm 0; font-size: 8.5pt; }
+    .flow .step { flex: 1; background: #FBFDFC; border: 1px solid var(--line); border-radius: 2mm; padding: 3mm 2mm; text-align: center; }
+    .flow .step b { display: block; color: var(--teal-d); font-size: 9pt; }
+    .flow .step span { color: var(--mut); font-size: 7.8pt; }
+    .flow .arrow { width: 6mm; display: grid; place-items: center; color: #A9C4BF; font-size: 10pt; }
+
+    /* ---------- 节点树 ---------- */
+    .tree { font-size: 8.6pt; line-height: 1.7; border: 1px solid var(--line); border-radius: 2.5mm; padding: 4mm; background: #FBFDFC; }
+    .tree .l1 { color: var(--teal-d); font-weight: 700; }
+    .tree .code { color: #8A6A1F; }
+    .tree .llm { color: #1F5F8A; }
+    .tree .stop { color: #A03A32; }
+
+    .badge { display: inline-block; font-size: 7.6pt; padding: .4mm 2mm; border-radius: 1.5mm; background: var(--teal-l); color: var(--teal-d); font-weight: 700; margin-right: 1mm; }
+    .badge.w { background: #FDF3E3; color: var(--warn); }
+    .badge.r { background: #FBEAE8; color: #9E3B32; }
+</style>
+</head>
+<body>
+
+<!-- ================= 封面 ================= -->
+<section class="page cover">
+    <svg class="paw" width="120mm" height="120mm" viewBox="0 0 100 100" fill="#fff">
+        <ellipse cx="50" cy="62" rx="20" ry="17"/>
+        <ellipse cx="26" cy="42" rx="8" ry="11"/><ellipse cx="42" cy="33" rx="8" ry="11"/>
+        <ellipse cx="59" cy="33" rx="8" ry="11"/><ellipse cx="74" cy="42" rx="8" ry="11"/>
+    </svg>
+    <div class="inner">
+        <div class="brand">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7FD1C4" stroke-width="2" stroke-linecap="round">
+                <path d="M4 14c0-2 1.5-3 3-3s3 1 3 3-1.5 3-3 3-3-1-3-3Z"/><path d="M14 14c0-2 1.5-3 3-3s3 1 3 3-1.5 3-3 3-3-1-3-3Z"/>
+                <path d="M9 6.5C9 5 10 4 11 4s2 1 2 2.5S12 9 11 9 9 8 9 6.5Z"/>
+            </svg>
+            安心宠物医院 · 智慧诊疗系统
+        </div>
+
+        <h1>把一家宠物医院的<br><span>分诊、就诊、收费</span><br>真正跑通</h1>
+        <div class="sub">
+            一个可运行的全栈系统：4 类角色、52 个接口、21 节点 AI 导诊工作流。<br>
+            重点不在页面数量，而在 AI 出错时系统怎么兜住。
+        </div>
+
+        <div style="margin-top:12mm;display:grid;gap:3mm;max-width:150mm">
+            <div style="display:flex;gap:4mm;align-items:baseline;border-left:2px solid rgba(127,209,196,.5);padding-left:4mm">
+                <b style="color:#7FD1C4;font-size:9pt;letter-spacing:1px;white-space:nowrap">业主侧</b>
+                <span style="color:#CFE7E2;font-size:10pt">手机号登录，看档案、约医生、查账单、问导诊，四步闭环</span>
+            </div>
+            <div style="display:flex;gap:4mm;align-items:baseline;border-left:2px solid rgba(127,209,196,.5);padding-left:4mm">
+                <b style="color:#7FD1C4;font-size:9pt;letter-spacing:1px;white-space:nowrap">员工侧</b>
+                <span style="color:#CFE7E2;font-size:10pt">前台、医生、药房、管理员四种角色，权限落在服务端</span>
+            </div>
+            <div style="display:flex;gap:4mm;align-items:baseline;border-left:2px solid rgba(127,209,196,.5);padding-left:4mm">
+                <b style="color:#7FD1C4;font-size:9pt;letter-spacing:1px;white-space:nowrap">AI 侧</b>
+                <span style="color:#CFE7E2;font-size:10pt">只做导诊与经营解读，确定性判断全部由代码兜底</span>
+            </div>
+        </div>
+
+        <div style="margin-top:auto;padding-bottom:6mm;font-size:9pt;color:#8FBDB5;letter-spacing:1px;line-height:2">
+            01 速览　·　02 问题定义　·　03 市场判断　·　04 系统设计　·　05 业务流程　·　06 AI 设计<br>
+            07 成本　·　08 评测　·　09 度量　·　10 界面　·　11 工程质量　·　12 复盘与下一步
+        </div>
+
+        <div class="meta">
+            <div><b>219</b><span>自动化测试</span></div>
+            <div><b>30/30</b><span>导诊评测用例</span></div>
+            <div><b>2.4k / 5.3k</b><span>后端 / 前端代码行</span></div>
+            <div><b>v1.1</b><span>版本</span></div>
+        </div>
+
+        <div class="note">作品集 · 2026 年 11 月 · 个人项目（含 AI 协作，需求、架构与验收由本人负责）</div>
+    </div>
+</section>
+
+<!-- ================= 01 速览 ================= -->
+<section class="page">
+    <div class="kicker">01 / 一页速览</div>
+    <h2>这个项目是什么</h2>
+    <p class="lead">
+        面向中小型宠物医院的一套 Web 系统，包含员工后台（前台 / 医生 / 药房 / 管理员）、宠物主人自助端、叫号大屏，
+        以及一个接入 Dify 的智能导诊助手。数据全部落在 MySQL，接口由 Express 提供，前端不依赖框架。
+    </p>
+
+    <div class="stats">
+        <div class="stat"><b>4</b><span>角色 · 权限两层校验</span></div>
+        <div class="stat"><b>52</b><span>REST 接口</span></div>
+        <div class="stat"><b>770</b><span>演示就诊记录</span></div>
+        <div class="stat"><b>74.9%</b><span>演示数据复诊率</span></div>
+    </div>
+
+    <div class="cols">
+        <div class="card">
+            <h3>我做了什么</h3>
+            <ul class="tight">
+                <li>梳理业务链路，定义角色、权限边界与 52 个接口</li>
+                <li>设计数据库，写主人端与后台的全部页面</li>
+                <li>搭 Dify 导诊工作流，写 30 条评测用例</li>
+                <li>查 4 类竞品，定出"主人侧入口 + 闭环"的位置</li>
+                <li>实测 token 成本，设计三层指标与 6 条红线</li>
+                <li>生成演示数据、分页改造、219 项回归测试</li>
+            </ul>
+        </div>
+        <div class="card">
+            <h3>技术选型的理由</h3>
+            <ul class="tight">
+                <li><b>Express + MySQL</b>：课程要求，也最贴近中小院真实部署条件</li>
+                <li><b>原生前端</b>：不引框架，逼自己把状态、分页、错误处理写清楚</li>
+                <li><b>Dify 工作流</b>：AI 逻辑可视化、可版本化，方便做 A/B 与回滚</li>
+                <li><b>本地知识库</b>：院内价格、排班、科室文档可维护，不靠模型记忆</li>
+            </ul>
+        </div>
+    </div>
+
+    <h3>一分钟看懂链路</h3>
+    <div class="flow">
+        <div class="step"><b>导诊</b><span>症状 → 紧急度 + 科室</span></div>
+        <div class="arrow">→</div>
+        <div class="step"><b>预约</b><span>选宠物 / 医生 / 时间</span></div>
+        <div class="arrow">→</div>
+        <div class="step"><b>签到</b><span>取号进入叫号队列</span></div>
+        <div class="arrow">→</div>
+        <div class="step"><b>接诊</b><span>病历 + 处方</span></div>
+        <div class="arrow">→</div>
+        <div class="step"><b>收费</b><span>账单三分项对账</span></div>
+        <div class="arrow">→</div>
+        <div class="step"><b>回访</b><span>复诊链 + 主人端可见</span></div>
+    </div>
+
+    <h3>本期明确不做的事</h3>
+    <table style="margin-top:1mm">
+        <tr><th style="width:24%">不做</th><th>原因</th></tr>
+        <tr><td>线上支付 / 保险直赔</td><td>涉及资质与资金合规，超出课程项目边界</td></tr>
+        <tr><td>真实短信验证码</td><td>演示环境由接口回显验证码，生产需接服务商并加频控</td></tr>
+        <tr><td>多院区 / 多租户</td><td>单院场景已足够复杂，过早抽象反而拖慢主链路</td></tr>
+    </table>
+
+    <div class="quote" style="margin-top:4mm">
+        <p><b>一句话总结：</b>这是一个"AI 只是其中一个岗位"的系统。判断急症的不是模型，是代码；
+        模型负责把判断讲成人话。这条边界，是我在这个项目里最重要的设计决定。</p>
+    </div>
+    <div class="footmark">宠物医院智慧诊疗系统 · 作品集</div>
+    <div class="pgnum">2</div>
+</section>
+
+<!-- ================= 02 问题 ================= -->
+<section class="page">
+    <div class="kicker">02 / 问题定义</div>
+    <h2>为什么选宠物医院，而不是又一个商城</h2>
+    <p class="lead">
+        商城、博客、待办清单的问题在于：业务上没有必须做对的约束，做得再漂亮也只是页面的堆叠。
+        宠物医院不一样，它有三个天然约束，逼着人把工程做扎实。
+    </p>
+
+    <div class="cols-3">
+        <div class="card">
+            <h3>约束一：分诊不能错</h3>
+            <p>宠物不会说话，症状全靠主人转述。把尿闭的公猫分到"观察一下"，后果是急性肾衰。</p>
+            <p><b>→ 急症必须由规则拦截，不能交给概率模型。</b></p>
+        </div>
+        <div class="card">
+            <h3>约束二：钱要对得上</h3>
+            <p>挂号费、诊疗费、药品费三个分项，必须等于账单总额，也必须等于就诊记录金额。</p>
+            <p><b>→ 一致性写进测试，改一次跑一次。</b></p>
+        </div>
+        <div class="card">
+            <h3>约束三：数据不能串</h3>
+            <p>主人 A 不能看到主人 B 的宠物和账单；前台不能看到药品进价；大屏不能出现手机号。</p>
+            <p><b>→ 权限做在服务端，前端藏菜单不算数。</b></p>
+        </div>
+    </div>
+
+    <h3>我放弃的三个"看起来更酷"的方案</h3>
+    <table>
+        <tr><th style="width:32%">方案</th><th>为什么放弃</th></tr>
+        <tr>
+            <td>用大模型一个 prompt 搞定导诊</td>
+            <td>无法保证急症不漏判，也没法解释"为什么这次判成急症"。评测集一跑就露馅：同一句话两次结论不同。</td>
+        </tr>
+        <tr>
+            <td>上 React / Vue 全家桶</td>
+            <td>项目里最难的不是组件复用，是分页、越权、账务一致。框架会把这些遮住，反而不利于把问题想清楚。</td>
+        </tr>
+        <tr>
+            <td>做一个"宠物社交"模块充页面数</td>
+            <td>和主线无关，面试时也讲不出取舍。宁可少 5 个页面，把复诊链和评测做透。</td>
+        </tr>
+    </table>
+
+    <h3>面试官通常会追问的三个问题，我先回答</h3>
+    <div class="card">
+        <p><b>Q：AI 答错了怎么办？</b><br>
+        A：急症判断、合规过滤、输出结构都由代码控制，模型只在"已知信息够了"之后组织语言。答错的最坏结果是措辞不够好，不会是把急症放走。</p>
+        <div class="rule"></div>
+        <p><b>Q：这些数据是真的吗？</b><br>
+        A：不是真实医院数据，是按业务规律生成的演示数据：按月配额、病种长尾、慢病按月回院、术后一月拆线。生成脚本可重复执行，账务自洽校验 0 条不一致。</p>
+        <div class="rule"></div>
+        <p><b>Q：你一个人做的？</b><br>
+        A：AI 参与了编码，但需求拆解、数据模型、权限边界、评测标准与验收是我定的。这个项目里每个技术决定我都能讲出为什么。</p>
+    </div>
+    <div class="footmark">宠物医院智慧诊疗系统 · 作品集</div>
+    <div class="pgnum">3</div>
+</section>
+
+<!-- ================= 03 市场 ================= -->
+<section class="page">
+    <div class="kicker">03 / 市场判断</div>
+    <h2>AI 导诊不是空白市场，空位在"接住交易"</h2>
+    <p class="lead">
+        先查清谁在做、做到什么程度，再决定自己做什么。查完的结论比预想的坏：主人侧问诊已经是红海，
+        而且有人免费。但顺着这条线找，反而找到了更清楚的位置。
+    </p>
+
+    <div class="quote" style="margin-top:0">
+        <p style="margin:0;font-size:9.5pt"><b>市场底色：</b>全国宠物医院 <b>2.46 万家</b>（同比 +10.3%），
+        前五名集中度仅 <b>6.5%</b>，连锁化率 22%，信息化渗透率 <b>38%</b>，2025 年市场规模超 <b>800 亿</b>。
+        客户是几万家小店——这决定了任何方案都必须"轻"。</p>
+    </div>
+
+    <h3>四类玩家，占的是不同的位置</h3>
+    <table>
+        <tr><th style="width:16%">类型</th><th style="width:34%">代表与规模</th><th style="width:20%">战场</th><th>与本项目的关系</th></tr>
+        <tr><td>全院 HIS</td><td>贝塔猫（覆盖 <b>1 万+ 家</b>）、小暖 4200、迅德 3000</td><td>诊中：病历、设备、进销存</td><td>功能最近，但<b>用户是医生</b></td></tr>
+        <tr><td>平台问诊</td><td>京东健康（5500+ 兽医）、爱宠医生（13000+ 医院）、人人宠（免费）</td><td>诊前：真人问诊</td><td><b>红海，且人力免费</b></td></tr>
+        <tr><td>AI 自检</td><td>宠智灵等</td><td>轻工具：症状排查</td><td>停在"给个参考"，<b>不承接交易</b></td></tr>
+        <tr><td>国际</td><td>IDEXX + Covetrus 合计约 77%，Digitail 等</td><td>设备 + 软件捆绑</td><td>国内无同等设备垄断，<b>路径不可复制</b></td></tr>
+    </table>
+
+    <h3>所以定位换了一个说法</h3>
+    <div class="cols" style="align-items:stretch">
+        <div class="card">
+            <h3>不是"更聪明的 AI"，是"诊所自己可控的入口"</h3>
+            <p>平台型问诊靠把客户导给合作医院赚钱。单体诊所把客户推到京东，等于把客源交给对手——
+            它要的是自己公众号、门店二维码上的入口。</p>
+        </div>
+        <div class="card">
+            <h3>不是"问完就走"，是"问完变成一张预约单"</h3>
+            <p>平台问完还要去别处挂号。本项目的结论直接写进自己的预约表，前台在控制台能看见
+            "这个客户问过导诊、建议内科"。<b>差别是闭环，不是智能。</b></p>
+        </div>
+    </div>
+
+    <h3 style="margin-top:3.5mm">最可能失败的原因，我先说</h3>
+    <table style="margin-bottom:0">
+        <tr><th style="width:30%">风险</th><th>为什么成立</th></tr>
+        <tr><td>医院未必欢迎 AI 劝退</td><td>一次就诊 300–2000 元。AI 说"在家观察两天"，等于主动放弃收入——最强的反对理由</td></tr>
+        <tr><td>主人可能不信 AI</td><td>免费真人问诊已存在，AI 只有"立刻有回应"和"能直接约"两个优势</td></tr>
+        <tr><td>大玩家能一夜补上</td><td>贝塔猫有一万家装机量和病历数据，做主人侧只是产品决策问题</td></tr>
+    </table>
+    <div class="footmark">宠物医院智慧诊疗系统 · 作品集</div>
+    <div class="pgnum">4</div>
+</section>
+
+<!-- ================= 03 架构 ================= -->
+<section class="page">
+    <div class="kicker">04 / 系统设计</div>
+    <h2>架构与权限边界</h2>
+
+    <div class="card" style="padding:5mm">
+        <div style="display:grid;grid-template-columns:1fr;gap:3mm;font-size:9pt">
+            <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:3mm">
+                <div style="border:1px solid var(--line);border-radius:2mm;padding:3mm;text-align:center;background:#FBFDFC"><b>主人自助端</b><br><span style="color:var(--mut);font-size:8pt">预约 / 记录 / 账单 / 导诊</span></div>
+                <div style="border:1px solid var(--line);border-radius:2mm;padding:3mm;text-align:center;background:#FBFDFC"><b>员工后台</b><br><span style="color:var(--mut);font-size:8pt">前台 / 医生 / 药房 / 管理员</span></div>
+                <div style="border:1px solid var(--line);border-radius:2mm;padding:3mm;text-align:center;background:#FBFDFC"><b>叫号大屏</b><br><span style="color:var(--mut);font-size:8pt">免登录 · 不含个人信息</span></div>
+                <div style="border:1px solid var(--line);border-radius:2mm;padding:3mm;text-align:center;background:#FBFDFC"><b>AI 助手</b><br><span style="color:var(--mut);font-size:8pt">导诊 / 经营分析</span></div>
+            </div>
+            <div style="text-align:center;color:#A9C4BF">↓ &nbsp; HTTP + JWT（kind = staff / owner）&nbsp; ↓</div>
+            <div style="border:1px solid var(--teal);border-radius:2mm;padding:4mm;background:var(--teal-l)">
+                <b style="color:var(--teal-d)">Express 5 · 路由层</b>
+                <div style="color:#14514B;font-size:8.6pt;margin-top:1mm">
+                    requireAuth（验签）→ requireStaff / requireOwner（身份）→ requireRole（角色白名单）→ 路由
+                </div>
+                <div style="color:#14514B;font-size:8.6pt">
+                    主人端所有 SQL 追加 <code>JOIN pet p ON p.owner_id = ?</code>，从数据层收窄范围
+                </div>
+            </div>
+            <div style="display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:3mm">
+                <div style="border:1px solid var(--line);border-radius:2mm;padding:3mm;text-align:center"><b>MySQL 8</b><br><span style="color:var(--mut);font-size:8pt">9 张核心表 · 参数化查询</span></div>
+                <div style="border:1px solid var(--line);border-radius:2mm;padding:3mm;text-align:center"><b>Dify 工作流</b><br><span style="color:var(--mut);font-size:8pt">导诊 21 节点 / 分析</span></div>
+                <div style="border:1px solid var(--line);border-radius:2mm;padding:3mm;text-align:center"><b>本地知识库</b><br><span style="color:var(--mut);font-size:8pt">院内指南 / 科室 / 药品 / 分诊</span></div>
+            </div>
+        </div>
+    </div>
+
+    <h3>权限矩阵（服务端实际拦截，不是前端隐藏）</h3>
+    <table>
+        <tr>
+            <th>模块</th><th>管理员</th><th>前台</th><th>医生</th><th>药房</th><th>主人</th>
+        </tr>
+        <tr><td>主人 / 宠物档案</td><td>读写</td><td>读写</td><td>只读</td><td>—</td><td>仅本人</td></tr>
+        <tr><td>预约 / 就诊记录</td><td>读写</td><td>读写</td><td>读写</td><td>—</td><td>仅本人 · 只读</td></tr>
+        <tr><td>收费 / 账单</td><td>读写</td><td>读写</td><td>—</td><td>—</td><td>仅本人 · 只读</td></tr>
+        <tr><td>药品库存</td><td>读写</td><td>—</td><td>—</td><td>读写</td><td>—</td></tr>
+        <tr><td>医生资料</td><td>读写</td><td>只读</td><td>只读</td><td>只读</td><td>只读</td></tr>
+        <tr><td>叫号</td><td>读写</td><td>读写</td><td>读写</td><td>—</td><td>看大屏</td></tr>
+    </table>
+
+    <div class="cols" style="margin-top:3mm">
+        <div class="card">
+            <h3>列表接口只有一种形状</h3>
+            <p>五个列表接口统一返回 <code>{ rows, total, page, pageSize }</code>，<code>pageSize=0</code> 取全量。
+            前端一个 <code>renderPager()</code> 五页共用。</p>
+        </div>
+        <div class="card">
+            <h3>不用 ORM 的理由</h3>
+            <p>9 张表的关联查询用 SQL 更直观，也符合课程要求。全部参数化，没有一处字符串拼接。</p>
+        </div>
+    </div>
+
+    <div class="quote" style="margin-top:3mm">
+        <p><b>为什么权限做两层：</b>前端隐藏菜单只能防"点错"，防不住"会改请求的人"。
+        测试里专门有一条：拿主人的 token 去调 <code>/api/owners</code>，必须返回 403，而不是空列表。</p>
+    </div>
+    <div class="footmark">宠物医院智慧诊疗系统 · 作品集</div>
+    <div class="pgnum">5</div>
+</section>
+
+<!-- ================= 04 业务 ================= -->
+<section class="page">
+    <div class="kicker">05 / 业务流程</div>
+    <h2>一条预约从提交到收款的完整状态</h2>
+
+    <h3>预约状态机</h3>
+    <div class="flow" style="font-size:8.4pt">
+        <div class="step"><b>待就诊</b><span>提交预约</span></div>
+        <div class="arrow">→</div>
+        <div class="step"><b>等待中</b><span>到院签到取号</span></div>
+        <div class="arrow">→</div>
+        <div class="step"><b>就诊中</b><span>医生叫号</span></div>
+        <div class="arrow">→</div>
+        <div class="step"><b>已完成</b><span>写完病历</span></div>
+    </div>
+    <p class="lead">分支：等待中可「过号」；待就诊可「取消」；已完成不可取消、不可删除。每条规则都有对应的接口校验与测试。</p>
+
+    <h3>主人端一次完整操作</h3>
+    <table>
+        <tr><th style="width:18%">步骤</th><th>系统行为</th><th style="width:30%">边界处理</th></tr>
+        <tr><td>1. 登录</td><td>手机号 + 验证码；新号码补姓名即建档</td><td>同一号码 60 秒内重复发码被限流</td></tr>
+        <tr><td>2. 选宠物</td><td>读本人名下宠物；可现场新增</td><td>年龄 0–30、体重 0.1–100 kg 校验</td></tr>
+        <tr><td>3. 预约</td><td>选服务类型、医生、时间</td><td>不能选过去时间；同宠物同时间不可重复</td></tr>
+        <tr><td>4. 到院</td><td>前台签到，生成当日号票</td><td>号票按日重置，流水号不跳号</td></tr>
+        <tr><td>5. 就诊</td><td>医生写诊断与用药，生成就诊记录</td><td>已结算记录不可删除</td></tr>
+        <tr><td>6. 收款</td><td>账单三分项，收款后状态变更</td><td>已收款的账单不能作废</td></tr>
+        <tr><td>7. 回看</td><td>主人端同步显示记录与账单状态</td><td>只能看到本人数据</td></tr>
+    </table>
+
+    <h3>四个容易漏掉的细节</h3>
+    <table style="margin-top:1mm">
+        <tr><th style="width:26%">细节</th><th>处理方式</th></tr>
+        <tr><td>预约时间留 10 分钟余量</td><td>严格"不能早于当前时间"会让 10:00 提交 10:00 的预约必然失败，改为允许 10 分钟宽限</td></tr>
+        <tr><td>删除要给"确认"不是"报错"</td><td>删有宠物的主人返回 409 并说明连带范围，前端二次确认后再级联清理，不留孤儿数据</td></tr>
+        <tr><td>作废与删除分开</td><td>未收款账单可作废并留痕；已收款只能走退款，接口直接拦住</td></tr>
+        <tr><td>大屏不显示主人信息</td><td>大屏挂在候诊区，接口只返回号票、诊室、宠物名与医生，主人姓名与手机号不进这条链路</td></tr>
+    </table>
+    <div class="footmark">宠物医院智慧诊疗系统 · 作品集</div>
+    <div class="pgnum">6</div>
+</section>
+
+<!-- ================= 05 AI 设计 ================= -->
+<section class="page">
+    <div class="kicker">06 / AI 设计</div>
+    <h2>把导诊拆成 21 个节点，是为了让它可控</h2>
+    <p class="lead">
+        直接给模型一段 prompt 也能跑出像样的回答，但跑十次会有三种不同结论，而且急症可能被漏掉。
+        工作流的价值是把"必须确定"的部分固定在代码里，只把"组织语言"交给模型。
+    </p>
+
+    <div class="tree">
+        <div class="l1">开始</div>
+        <div>├─ <b>急症硬拦截</b> <span class="code">[代码]</span> —— 规则 + 否定词 + 时态判断　<span class="stop">命中 → 急症话术 + 急诊电话（不调模型）</span></div>
+        <div>├─ <b>规则前置路由</b> <span class="code">[代码]</span> —— 价格 / 停车 / 楼层 / 医保 / 排班　→ 知识库检索 → 问答</div>
+        <div>├─ <b>分类模型</b> <span class="llm">[LLM]</span> —— 规则没覆盖时判断属于哪一类</div>
+        <div>├─ <b>槽位提取</b> <span class="llm">[LLM]</span> —— 只取四类：宠物种类 / 主要症状 / 持续时间 / 危险信号</div>
+        <div>├─ <b>合并槽位</b> <span class="code">[代码]</span> —— 去重、覆盖、写入会话变量</div>
+        <div>├─ <b>信息够了吗</b> <span class="code">[代码]</span></div>
+        <div>│　　├─ 不够 → 追问 <span class="llm">[LLM]</span> → 去掉 &lt;think&gt; → 回复用户（<b>最多 4 轮</b>）</div>
+        <div>│　　└─ 够　 → 分诊资料检索 → 分诊 <span class="llm">[LLM]</span> → <b>解析 + 合规拦截</b> <span class="code">[代码]</span> → 回复</div>
+        <div>└─ <b>投诉</b> —— 固定话术，转人工，不让模型自由发挥</div>
+    </div>
+
+    <h3>三道护栏，对应三种真实事故</h3>
+    <table>
+        <tr><th style="width:22%">事故</th><th style="width:39%">护栏</th><th>效果</th></tr>
+        <tr>
+            <td>把急症判成"再观察"</td>
+            <td>急症关键词 + 否定词（"没有抽搐"）+ 时态（"以前抽搐过，现在正常"）三重判断，命中即短路</td>
+            <td>急症召回 100%，误拦 0%；响应 0.2–0.6s</td>
+        </tr>
+        <tr>
+            <td>"包治好""吃点布洛芬"</td>
+            <td>输出前正则清洗：删承诺词；剂量表述统一替换为"必须面诊后由医生开具"</td>
+            <td>30 条用例合规率 100%</td>
+        </tr>
+        <tr>
+            <td>用户只说"你好"就被推荐内科</td>
+            <td>信息不足时只追问、不给结论；首轮不报科室</td>
+            <td>首轮乱报科室 0 次</td>
+        </tr>
+    </table>
+
+    <h3>为什么追问上限是 4 轮</h3>
+    <p>
+        实测发现两个极端：上限太低（2 轮）信息不足，结论容易泛泛；太高（6 轮以上）用户在第 4 轮开始不耐烦，
+        直接说"你就说吧"。所以设 4 轮，并且识别到"直接说 / 快说 / 别问了"时立刻收口，用现有信息给结论并标注不确定性。
+    </p>
+
+    <div class="quote">
+        <p><b>可复用的经验：</b>判断类任务用代码，表达类任务用模型。这条边界一旦画清楚，
+        AI 功能就从"演示很惊艳、上线不敢用"变成"可以写进流程、可以被验收"。</p>
+    </div>
+    <div class="footmark">宠物医院智慧诊疗系统 · 作品集</div>
+    <div class="pgnum">7</div>
+</section>
+
+<!-- ================= 07 成本 ================= -->
+<section class="page">
+    <div class="kicker">07 / 成本</div>
+    <h2>一次导诊三分钱，贵的不在模型</h2>
+    <p class="lead">
+        四类场景全部实测，不是估算。结论先放这里：<b>96% 的成本在输入侧</b>——
+        而真正的大头不是 token，是"有没有人愿意每周抽检"。
+    </p>
+
+    <div class="stats" style="margin:3mm 0 5mm">
+        <div class="stat"><b>¥0</b><span>急症拦截 · 0.25s</span></div>
+        <div class="stat"><b>¥0.0012</b><span>院内咨询 · 1286 token</span></div>
+        <div class="stat"><b>¥0.0034</b><span>普通问诊 · 3874 token</span></div>
+        <div class="stat"><b>≈¥0.015</b><span>4 轮整场 · 1.7 万</span></div>
+    </div>
+
+    <table style="margin-bottom:2mm">
+        <tr><th style="width:26%">场景</th><th class="num" style="width:12%">输入</th><th class="num" style="width:12%">输出</th><th class="num" style="width:12%">合计</th><th class="num" style="width:12%">耗时</th><th class="num">成本</th></tr>
+        <tr><td>急症拦截（规则命中，不调模型）</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">246ms</td><td class="num">¥0</td></tr>
+        <tr><td>院内咨询</td><td class="num">1194</td><td class="num">92</td><td class="num">1286</td><td class="num">3.35s</td><td class="num">¥0.0012</td></tr>
+        <tr><td>普通问诊</td><td class="num">3734</td><td class="num">140</td><td class="num">3874</td><td class="num">3.36s</td><td class="num">¥0.0034</td></tr>
+        <tr><td>4 轮追问（整场累计）</td><td class="num">—</td><td class="num">—</td><td class="num">约 1.7 万</td><td class="num">13.5s</td><td class="num">≈¥0.015</td></tr>
+    </table>
+
+    <h3>两条能改变决策的结论</h3>
+    <div class="cols">
+        <div class="card">
+            <h3>96% 在输入，不在输出</h3>
+            <p>3874 token 里 3734 是 prompt（档案 + 5 个检索片段 + 提示词），输出只有 140。
+            所以限制字数只省 3%，砍两个片段能省 20%——<b>优化方向在检索，不在措辞。</b></p>
+        </div>
+        <div class="card">
+            <h3>多轮不会指数膨胀</h3>
+            <p>第 2 轮约 4050 → 第 3 轮约 4100（+1%）→ 第 4 轮约 5550。对话被压成槽位再重写，不堆原始历史；
+            若直接堆历史，第 4 轮会到 8000 以上。</p>
+        </div>
+    </div>
+
+    <h3>真实月成本：token 只占 3%</h3>
+    <table style="margin-bottom:2mm">
+        <tr><th style="width:24%">项目</th><th class="num" style="width:18%">月成本</th><th>说明</th></tr>
+        <tr><td>模型调用</td><td class="num">¥2 – 48</td><td>日均 10–200 次导诊</td></tr>
+        <tr><td><b>人工抽检</b></td><td class="num"><b>¥56</b></td><td>每周抽 20 条，30 分钟 × 4 周 × ¥28/h</td></tr>
+        <tr><td>知识库维护</td><td class="num">¥28</td><td>改价、排班变动时同步文档并重跑评测</td></tr>
+        <tr><td>服务器</td><td class="num">¥0</td><td>复用诊所现有内网机器</td></tr>
+    </table>
+
+    <div class="quote" style="margin-bottom:0">
+        <p style="margin:0;font-size:9pt">前台一通 3 分钟电话约 ¥1.42，AI 一次会话约 ¥0.008，是人工的 1/177。
+        但卖点不是省 500 块，是前台那 36 分钟能去签到和收费。<b>而如果没人愿意每周花半小时抽检，
+        这个功能就不该上线——不是钱的问题，是没人负责。</b></p>
+    </div>
+    <div class="footmark">宠物医院智慧诊疗系统 · 作品集</div>
+    <div class="pgnum">8</div>
+</section>
+
+<!-- ================= 06 评测 ================= -->
+<section class="page">
+    <div class="kicker">08 / 评测与证据</div>
+    <h2>AI 功能也要有验收标准</h2>
+    <p class="lead">
+        "感觉回答得不错"不能作为验收。我写了 30 条用例，覆盖急症、常见病、院内咨询、模糊描述、投诉五类，
+        每次改动工作流都跑一遍，输出 JSON 明细做前后对比。
+    </p>
+
+    <div class="stats">
+        <div class="stat"><b>30/30</b><span>用例通过</span></div>
+        <div class="stat"><b>100%</b><span>急症召回</span></div>
+        <div class="stat"><b>0%</b><span>急症误拦</span></div>
+        <div class="stat"><b>4.0s</b><span>P50 响应 · P95 10.5s</span></div>
+    </div>
+
+    <h3>真实工作流（Dify 画布导出）</h3>
+    <div class="dark-plate">
+        <img src="shots/d1-workflow-export.png" alt="Dify 导诊工作流全图">
+    </div>
+    <div class="shot-cap"><b>图 1</b>　21 节点导诊工作流。左侧为入口与急症短路，中部为槽位与追问，右侧为分诊结论与合规拦截。</div>
+
+    <div class="cols">
+        <div>
+            <h3>评测怎么做的</h3>
+            <ul class="tight">
+                <li>每条用例声明"必须满足"的断言，例如急症必须给出立即到院、首轮不得出现科室名</li>
+                <li>断言由业务规则决定，不按模型的措辞评分</li>
+                <li>失败用例逐条看是"工作流错了"还是"断言写错了"</li>
+                <li>真有 4 条断言一开始写错了，改的是用例，不是工作流</li>
+            </ul>
+        </div>
+        <div>
+            <h3>一个具体的修正</h3>
+            <p>"我家猫以前抽搐过，现在挺正常"最初被判成急症，因为规则只匹配了"抽搐"。修正不是删规则，
+            而是加两组词：<code>以前 / 曾经</code> 与 <code>现在正常 / 已经好了</code>，同时命中则降级。急症召回没有下降。</p>
+        </div>
+    </div>
+
+    <div class="cols" style="margin-top:2mm">
+        <div>
+            <div class="shot" style="width:94%"><img src="shots/p5-ai-triage.png" alt="智能导诊对话"></div>
+            <div class="shot-cap"><b>图 2</b>　主人端导诊：追问后给紧急度与科室。</div>
+        </div>
+        <div>
+            <h3 style="margin-top:0">怎么读这些数字</h3>
+            <p>P50 3.96s 是普通问诊的典型耗时；P95 10.53s 出现在需要检索知识库并生成长回答的院内咨询上。
+            急症路径不调模型，稳定在 0.6s 以内——这是"该快的地方快"的设计结果。</p>
+            <p>评测不是一次性工作：每次改工作流都重跑，输出 JSON 明细做前后对比，避免"改好一个、弄坏另一个"。</p>
+        </div>
+    </div>
+    <div class="footmark">宠物医院智慧诊疗系统 · 作品集</div>
+    <div class="pgnum">9</div>
+</section>
+
+<!-- ================= 09 度量 ================= -->
+<section class="page">
+    <div class="kicker">09 / 度量</div>
+    <h2>上线之后，怎么知道它有用</h2>
+    <p class="lead" style="margin-bottom:2mm">
+        三层：一个北极星、五层漏斗、六条红线（两条写死为 0）。另外有三个数我现在<b>测不到</b>，一并说清。
+    </p>
+
+    <div class="card" style="border-left:3px solid var(--teal);background:#FBFDFC;padding:4mm 5mm">
+        <p style="margin:0"><b>北极星：有效导诊率 = </b><span style="font-size:9.5pt">
+        给出科室建议且 24 小时内点开预约的会话 ÷ ≥2 轮且含主诉的会话</span></p>
+        <p style="margin:1.5mm 0 0;font-size:8.5pt;color:var(--mut)">
+        它同时约束"答得出来"和"答完有人动"。只看准确率，会出现"答得好但没人用"的假繁荣。</p>
+    </div>
+
+    <h3 style="margin-top:4mm">漏斗：每层掉了，说明的问题不一样</h3>
+    <div style="display:flex;flex-direction:column;gap:1.4mm;margin:1mm 0 2.5mm">
+        <div style="display:flex;align-items:center;gap:3mm">
+            <div style="width:26mm;padding:1.5mm 3mm;background:#0F766E;color:#fff;border-radius:2mm;font-size:8.5pt;white-space:nowrap">1 打开导诊</div>
+            <span style="font-size:9pt;color:var(--mut)">入口不明显</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:3mm">
+            <div style="width:36mm;padding:1.5mm 3mm;background:#13837A;color:#fff;border-radius:2mm;font-size:8.5pt;white-space:nowrap">2 发出主诉</div>
+            <span style="font-size:9pt;color:var(--mut)">不知道该怎么问，或嫌麻烦</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:3mm">
+            <div style="width:46mm;padding:1.5mm 3mm;background:#3E9C92;color:#fff;border-radius:2mm;font-size:8.5pt;white-space:nowrap">3 给出科室建议</div>
+            <span style="font-size:9pt;color:var(--mut)">追问太多，或答不出来</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:3mm">
+            <div style="width:56mm;padding:1.5mm 3mm;background:#6BB5AA;color:#fff;border-radius:2mm;font-size:8.5pt;white-space:nowrap">4 点开「去预约」</div>
+            <span style="font-size:9pt;color:var(--mut)">建议不可信，或价格劝退</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:3mm">
+            <div style="width:66mm;padding:1.5mm 3mm;background:#A3CCC4;color:#0B4F4A;border-radius:2mm;font-size:8.5pt;white-space:nowrap">5 预约创建成功</div>
+            <span style="font-size:9pt;color:var(--mut)">流程有摩擦：时间、医生选不到</span>
+        </div>
+    </div>
+
+    <h3>六条红线，两条必须是 0</h3>
+    <table>
+        <tr><th style="width:32%">护栏</th><th class="num" style="width:16%">阈值</th><th>为什么是红线</th></tr>
+        <tr><td>急症漏诊</td><td class="num"><b>0</b></td><td>一例就可能出人命，没有可接受比例</td></tr>
+        <tr><td>出现剂量 / 用药建议</td><td class="num"><b>0</b></td><td>合规问题，已用代码拦截</td></tr>
+        <tr><td>信息不足就给科室</td><td class="num">0</td><td>那是在猜，不是分诊</td></tr>
+        <tr><td>误拦率（普通判急症）</td><td class="num">&lt; 2%</td><td>高了用户流失，也显得不专业</td></tr>
+        <tr><td>P95 延迟</td><td class="num">&lt; 12s</td><td>超过这个数用户会以为卡死</td></tr>
+        <tr><td>单次成本</td><td class="num">&lt; ¥0.02</td><td>见上一页</td></tr>
+    </table>
+
+    <h3>三个数我现在测不到，以及补法</h3>
+    <table style="margin-bottom:2mm">
+        <tr><th style="width:26%">测不到</th><th style="width:36%">原因</th><th>补法（各约半天）</th></tr>
+        <tr><td>漏斗 1–4 层</td><td>对话不落库，只有 Dify 侧记录</td><td>建 <code>consult_log</code> 表，在转发处写一条</td></tr>
+        <tr><td>线上预约占比</td><td><code>appointment</code> 表没有来源字段</td><td><code>ADD COLUMN source DEFAULT '前台'</code></td></tr>
+        <tr><td>有效导诊率</td><td>依赖上面两项</td><td>补齐后即可算，不需要新逻辑</td></tr>
+    </table>
+    <div class="quote" style="margin-top:0;margin-bottom:0">
+        <p style="margin:0;font-size:9pt">做指标设计时发现"采不到数"，比设计一个算不出来的漂亮指标有用得多。</p>
+    </div>
+    <div class="footmark">宠物医院智慧诊疗系统 · 作品集</div>
+    <div class="pgnum">10</div>
+</section>
+
+<!-- ================= 07 界面：主人端 ================= -->
+<section class="page">
+    <div class="kicker">10 / 界面</div>
+    <h2>主人端：让不会用系统的人也敢点</h2>
+    <p class="lead">
+        使用者是养宠人，不是办公人员，只保留三件事：宠物、预约、账单。深青 + 米白，1px 细线，
+        可爱只放在三处：线稿头像、爪印水印、空状态插画。
+    </p>
+
+    <div class="shot" style="width:74%;margin:0 auto"><img src="shots/p2-home.png" alt="主人端首页"></div>
+    <div class="shot-cap"><b>图 3</b>　桌面端首页：左栏宠物与统计，右栏待办 + 门诊信息 + 导诊入口。</div>
+
+    <div style="display:grid;grid-template-columns:1fr 34mm;gap:4mm;align-items:start">
+        <div>
+            <div class="shot"><img src="shots/p4-records.png" alt="就诊记录"></div>
+            <div class="shot-cap"><b>图 4</b>　就诊记录：诊断、用药、费用与账单状态在同一条时间线上。</div>
+        </div>
+        <div>
+            <div class="shot"><img src="shots/p6-mobile.png" alt="手机端"></div>
+            <div class="shot-cap"><b>图 5</b>　390px 手机端</div>
+        </div>
+    </div>
+
+    <div class="cols" style="margin-top:2mm">
+        <div class="card">
+            <h3>不做"更可爱"的插画</h3>
+            <p>试过圆角卡通风，像儿童 App，与"看病"不匹配。最后只留线稿头像。</p>
+        </div>
+        <div class="card">
+            <h3>桌面端不是手机版放大</h3>
+            <p>第一版 1440px 下两侧大片空白。改成两栏：内容区 + 320px sticky 右栏，放待办与门诊信息。</p>
+        </div>
+    </div>
+    <div class="footmark">宠物医院智慧诊疗系统 · 作品集</div>
+    <div class="pgnum">11</div>
+</section>
+
+<!-- ================= 08 界面：员工端 A ================= -->
+<section class="page">
+    <div class="kicker">10 / 界面</div>
+    <h2>员工端：信息密度优先</h2>
+    <p class="lead">
+        前台一天要处理几十条预约和账单，医生要快速扫过诊断与费用。这里不追求"好看"，
+        追求的是同一屏能看多少行、金额能不能一眼对齐、危险状态能不能立刻看见。
+    </p>
+
+    <div class="shot" style="width:86%;margin:0 auto"><img src="shots/s1-dashboard.png" alt="控制台"></div>
+    <div class="shot-cap"><b>图 6</b>　控制台：四个关键指标 + 最近预约 + 库存待办 + 近 12 个月收入。与主人端共用同一套深青色板。</div>
+
+    <div class="cols" style="margin-top:1mm">
+        <div>
+            <div class="shot"><img src="shots/s2-queue.png" alt="叫号工作台"></div>
+            <div class="shot-cap"><b>图 7</b>　叫号工作台：签到、叫号、过号、完成，5 秒自动刷新。</div>
+        </div>
+        <div>
+            <div class="shot"><img src="shots/s4-bills.png" alt="收费管理"></div>
+            <div class="shot-cap"><b>图 8</b>　收费管理：三分项拆开显示，未收款行高亮，已收款只留"已结清"。</div>
+        </div>
+    </div>
+
+    <div class="quote" style="margin-top:0">
+        <p><b>为什么这里不"好看"：</b>评价标准不是配色，而是同一屏能看多少行、金额是否右对齐、
+        欠费与库存不足能不能一眼扫到。三个页面共用一套表格与状态色，前台换页不用重新适应。</p>
+    </div>
+    <div class="footmark">宠物医院智慧诊疗系统 · 作品集</div>
+    <div class="pgnum">12</div>
+</section>
+
+<!-- ================= 09 界面：员工端 B ================= -->
+<section class="page">
+    <div class="kicker">10 / 界面</div>
+    <h2>叫号大屏：把隐私从界面里删掉</h2>
+    <p class="lead">
+        大屏挂在候诊区，所有人都看得见。所以接口只给号票、诊室、宠物名和医生，
+        主人姓名与手机号根本不进这条链路——这是设计约束，不是样式选择。
+    </p>
+
+    <div class="shot" style="width:89%;margin:0 auto"><img src="shots/s7-display.png" alt="叫号大屏"></div>
+    <div class="shot-cap"><b>图 9</b>　1920×1080 大屏：左侧各诊室正在就诊，右侧等待人数、预计等待、下一位与今日已接诊；6 路叫号时字号随行高收缩。</div>
+
+    <div class="cols" style="margin-top:1mm">
+        <div class="card">
+            <h3>大屏为什么不用绝对字号</h3>
+            <p>最初字号写死 92px，6 路同时叫号时最后一行直接被裁。改成按容器高度取字号
+            （<code>58cqh</code>），几路都不溢出。</p>
+        </div>
+        <div class="card">
+            <h3>轮询而不推流</h3>
+            <p>大屏 3 秒拉一次叫号，工作台 5 秒刷新队列。这个业务不需要 WebSocket，
+            轮询足够，断网恢复后自动追上。</p>
+        </div>
+    </div>
+
+    <h3>每个页面只回答一个问题</h3>
+    <table style="margin-top:1mm">
+        <tr><th style="width:24%">页面</th><th>只回答</th></tr>
+        <tr><td>控制台</td><td>今天整体怎么样，有没有需要马上处理的事</td></tr>
+        <tr><td>预约管理</td><td>今天谁来、几点来、到了没有</td></tr>
+        <tr><td>叫号工作台</td><td>现在该叫谁</td></tr>
+        <tr><td>就诊记录</td><td>这只宠物之前看过什么病、用过什么药</td></tr>
+        <tr><td>收费管理</td><td>这单收多少、收了没有</td></tr>
+        <tr><td>药品库存</td><td>什么快没了、什么快过期了</td></tr>
+    </table>
+    <div class="footmark">宠物医院智慧诊疗系统 · 作品集</div>
+    <div class="pgnum">13</div>
+</section>
+
+<!-- ================= 09 工程质量 ================= -->
+<section class="page">
+    <div class="kicker">11 / 工程质量</div>
+    <h2>219 项测试，和一串"改出来的"问题</h2>
+
+    <table>
+        <tr><th style="width:30%">测试套件</th><th style="width:10%">数量</th><th>覆盖内容</th></tr>
+        <tr><td><code>npm test</code></td><td class="num">55</td><td>登录鉴权、增删改查、库存预警、级联删除保护、账单作废</td></tr>
+        <tr><td><code>npm run test:ui</code></td><td class="num">53</td><td>jsdom 真实渲染：弹窗、分页、金额一致性</td></tr>
+        <tr><td><code>npm run test:portal</code></td><td class="num">45</td><td>主人端接口 + 权限矩阵（前台 / 药房 / 医生越权）</td></tr>
+        <tr><td><code>npm run test:portal-ui</code></td><td class="num">26</td><td>主人端页面交互：添加宠物弹窗四种关闭方式</td></tr>
+        <tr><td><code>npm run test:paging</code></td><td class="num">24</td><td>翻页不重不漏、非法参数兜底、搜索与筛选组合</td></tr>
+        <tr><td><code>npm run test:triage</code></td><td class="num">16</td><td>导诊对话：停车、楼层、医保、医生推荐与按钮状态</td></tr>
+    </table>
+
+    <h3>三个真实 bug，和它们的根因</h3>
+    <div class="card">
+        <p><b>1. 签到取号弹窗关不掉</b>　元素写了 <code>data-close</code> 属性，但没人绑定事件。
+        修法不是逐个加监听，而是在公共层做事件委托 + 遮罩点击 + Esc，一处修好所有弹窗。</p>
+        <div class="rule"></div>
+        <p><b>2. 收费页创建账单时下拉为空</b>　列表接口改成分页后返回 <code>{ rows, total }</code>，
+        但账单页仍按数组 <code>.map()</code>，控制台报 <code>allRecords.map is not a function</code>。
+        是截图排查时看到红色报错才抓到的，现已改成全量参数 <code>pageSize=0</code>。</p>
+        <div class="rule"></div>
+        <p><b>3. 控制台整页横向溢出</b>　收入图表 12 个金额标签把 Grid 右栏撑宽（子项默认 <code>min-width:auto</code>），
+        提醒卡片里的数字被挤出屏幕。修法：给 Grid 子项 <code>min-width:0</code>，图表移到整行，金额用「2.32 万」缩写。</p>
+    </div>
+
+    <h3>演示数据不是随机撒点</h3>
+    <div class="cols">
+        <div class="card">
+            <h3>按月配额</h3>
+            <p>3–5 月疫苗季配额 78/88/82 单，2 月春节 38 单，7–8 月皮肤病高峰 78/74，曲线才有季节形状。</p>
+            <h3>复诊链</h3>
+            <p>慢病每月回院、术后一月拆线、疫苗一月第二针，同一医生 85% 沿用。最长链 13 次，复诊率 74.9%。</p>
+        </div>
+        <div class="card">
+            <h3>账务自洽</h3>
+            <p>账单三分项之和 = 总额 = 就诊记录金额，全量校验 0 条不一致。总额 ¥372,011.60，未付 14 笔 ¥5,100.40。</p>
+            <h3>可重复</h3>
+            <p>脚本先清空业务表再重建，锚点数据（张伟 / 煤球骨折复查）固定，导诊测试不会漂。</p>
+        </div>
+    </div>
+    <div class="footmark">宠物医院智慧诊疗系统 · 作品集</div>
+    <div class="pgnum">14</div>
+</section>
+
+<!-- ================= 10 复盘 ================= -->
+<section class="page">
+    <div class="kicker">12 / 复盘</div>
+    <h2>如果重做一次，我会改什么</h2>
+
+    <div class="cols">
+        <div class="card">
+            <h3>做对的</h3>
+            <ul class="tight">
+                <li>先定数据模型与状态机，再写页面。改表结构时页面几乎不用动。</li>
+                <li>把"必须确定"的判断放进代码，模型只负责表达。</li>
+                <li>每个功能配测试，改完立刻能知道有没有伤到别处。</li>
+                <li>演示数据按业务规律生成，截图和图表才站得住。</li>
+            </ul>
+        </div>
+        <div class="card">
+            <h3>做得不够的</h3>
+            <ul class="tight">
+                <li>分页是后期才加的，导致几个页面出现"接口变了前端没跟上"的回归。</li>
+                <li>前端没有构建步骤，公共逻辑靠 <code>App.*</code> 约定，规模再大就会失控。</li>
+                <li>导诊结论没有落库，无法事后抽查 AI 准确率。</li>
+                <li>没有真实用户试用，界面判断大多来自自己的使用与常识。</li>
+            </ul>
+        </div>
+    </div>
+
+    <h3>接下来 3 个月会做什么</h3>
+    <table>
+        <tr><th style="width:14%">优先级</th><th style="width:30%">事项</th><th>为什么</th></tr>
+        <tr><td><span class="badge">P0</span></td><td>导诊结论落库 + 抽查面板</td><td>AI 上线后必须能回答"它到底准不准"，否则无法迭代</td></tr>
+        <tr><td><span class="badge">P0</span></td><td>短信验证码与频控</td><td>演示码不能上生产，这是最小合规要求</td></tr>
+        <tr><td><span class="badge w">P1</span></td><td>复诊提醒自动化</td><td>复诊率是这个业务最直接的价值指标</td></tr>
+        <tr><td><span class="badge w">P1</span></td><td>处方与库存联动</td><td>医生开药时校验库存与效期，减少前台来回跑</td></tr>
+        <tr><td><span class="badge r">P2</span></td><td>经营看板下钻</td><td>从月度收入点到科室 / 医生 / 病种</td></tr>
+    </table>
+
+    <h3>这个项目让我想清楚的三件事</h3>
+    <div class="card">
+        <p><b>一、AI 应用的门槛不在调通模型，在定义边界。</b>
+        哪些判断绝不能交给模型、输出坏了怎么兜、怎么证明它没变差——这三点决定功能能不能上线。</p>
+        <div class="rule"></div>
+        <p><b>二、产品的专业感来自一致性，不是装饰。</b>
+        主人端和后台共用同一套色板、圆角与状态色，用户才会觉得这是一个产品，而不是几个页面。</p>
+        <div class="rule"></div>
+        <p><b>三、能被验证的才是功能。</b>
+        "导诊挺准的"不是结论，"30 条用例全过、急症召回 100%"才是。</p>
+    </div>
+
+    <div class="rule" style="margin-top:5mm"></div>
+    <p class="lead" style="text-align:center;margin-top:3mm">
+        代码与文档：<b>pet-hospital 前后端</b>　·　PRD：<b>docs/PRD-宠物医院智慧诊疗系统.md</b><br>
+        评测明细：<b>docs/eval-triage-2026-11-23.json</b>　·　工作流脚本：<b>scripts/build_triage_flow_v2.py</b>
+    </p>
+    <div class="footmark">宠物医院智慧诊疗系统 · 作品集</div>
+    <div class="pgnum">15</div>
+</section>
+
+</body>
+</html>

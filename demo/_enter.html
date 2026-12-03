@@ -1,0 +1,13 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>进入演示</title></head><body>
+<script>
+/* 演示用快捷入口：给页面写入本地登录态后跳转，避免每次手输账号 */
+var p = new URLSearchParams(location.search);
+var role = p.get('role') || 'admin';
+var owner = role === 'owner';
+localStorage.setItem('token', owner ? 'demo-owner' : 'demo-token-' + role);
+localStorage.setItem('role', owner ? '主人' : '管理员');
+localStorage.setItem('name', owner ? '张伟' : '管理员');
+localStorage.setItem('kind', owner ? 'owner' : 'staff');
+location.replace(p.get('to') || (owner ? 'portal.html' : 'dashboard.html'));
+</script>
+</body></html>

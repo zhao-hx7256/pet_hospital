@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="UTF-8"><title>截图引导</title></head>
+<body>
+<script>
+(function () {
+    var p = new URLSearchParams(location.search);
+    var token = p.get('token');
+    if (token) {
+        localStorage.setItem('token', token);
+        localStorage.setItem('role', p.get('role') || '管理员');
+        localStorage.setItem('name', p.get('name') || '演示账号');
+        localStorage.setItem('kind', p.get('kind') || 'staff');
+    }
+    location.replace(p.get('to') || 'dashboard.html');
+})();
+</script>
+</body>
+</html>

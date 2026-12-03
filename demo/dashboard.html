@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <script src="js/cloud-config.js"></script>
+  <script src="js/sdk/workbuddy-cloud.js"></script>
+  <script src="js/cloud.js"></script>
+  <script src="js/kb.js"></script>
+  <script src="js/triage.js"></script>
+  <script src="fixtures.js"></script>
+  <script src="js/demo-api.js"></script>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>控制台 - 宠物医院管理系统</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .trend-up { color: #e74c3c; }
+        .trend-down { color: #27ae60; }
+        .panel-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+        .panel-head h2 { margin-bottom: 0; }
+        .panel-head a { font-size: 13px; color: #3498db; text-decoration: none; }
+        .alert-list { display: flex; flex-direction: column; gap: 12px; }
+        .alert-row {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 12px 16px; border-radius: 8px; background: #f8f9fa; font-size: 14px;
+        }
+        .alert-row .label { display: flex; align-items: center; gap: 8px; color: #2c3e50; }
+        .alert-row .val { font-weight: 700; font-size: 18px; }
+        .alert-row.danger .val { color: #e74c3c; }
+        .alert-row.warn .val { color: #e67e22; }
+        .alert-row.ok .val { color: #27ae60; }
+        .grid-2 { display: grid; grid-template-columns: 1.35fr 1fr; gap: 24px; align-items: start; }
+        /* Grid 子项默认 min-width:auto，内部宽内容（比如 12 个月的金额标签）会把整列撑出屏幕 */
+        .grid-2 > * { min-width: 0; }
+        @media (max-width: 1150px) { .grid-2 { grid-template-columns: 1fr; } }
+        .bar-wrap { display: flex; align-items: flex-end; gap: 10px; height: 168px; padding: 10px 4px 0; }
+        .bar-item { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; justify-content: flex-end; }
+        .bar { width: 62%; max-width: 52px; background: linear-gradient(180deg, #4FA79C, #0F766E); border-radius: 4px 4px 0 0; min-height: 3px; transition: height .4s; }
+        .bar-item .bar-val { font-size: 11.5px; color: #6B7F7C; white-space: nowrap; font-variant-numeric: tabular-nums; }
+        .bar-item .bar-label { font-size: 12px; color: #8FA5A2; white-space: nowrap; }
+        #recentAppointments td:first-child { white-space: nowrap; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🏥 宠物医院管理系统</h1>
+        <div class="user-info">
+            <span>👤 <span id="userName"></span>（<span id="userRole"></span>）</span>
+            <span class="logout">退出登录</span>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="sidebar" id="sidebar"></div>
+
+        <div class="main">
+            <div class="toolbar">
+                <div class="toolbar-left">
+                    <h2 style="font-size:18px;font-weight:600;">经营概览</h2>
+                </div>
+                <div class="toolbar-right">
+                    <button class="btn btn-primary" id="analysisBtn">📊 数据分析助手</button>
+                </div>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <h3>今日预约</h3>
+                    <div class="number" id="todayAppointments">-</div>
+                    <div class="trend" id="todayTrend">&nbsp;</div>
+                </div>
+                <div class="stat-card">
+                    <h3>在册宠物</h3>
+                    <div class="number" id="totalPets">-</div>
+                    <div class="trend" id="petTrend">&nbsp;</div>
+                </div>
+                <div class="stat-card">
+                    <h3>待收款账单</h3>
+                    <div class="number" id="unpaidCount">-</div>
+                    <div class="trend" id="unpaidAmount">&nbsp;</div>
+                </div>
+                <div class="stat-card">
+                    <h3>本月收入</h3>
+                    <div class="number" id="monthIncome">-</div>
+                    <div class="trend" id="incomeTrend">&nbsp;</div>
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div class="panel">
+                    <div class="panel-head">
+                        <h2>📋 最近预约</h2>
+                        <a href="appointments.html">查看全部 →</a>
+                    </div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>预约时间</th>
+                                    <th>宠物</th>
+                                    <th>主人</th>
+                                    <th>服务</th>
+                                    <th>状态</th>
+                                </tr>
+                            </thead>
+                            <tbody id="recentAppointments"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="panel">
+                        <h2>⚠️ 库存与待办提醒</h2>
+                        <div class="alert-list" id="alertList"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel" style="margin-top:24px">
+                <div class="panel-head">
+                    <h2>📈 近 12 个月收入</h2>
+                    <span style="font-size:12.5px;color:#6B7F7C">单位：元</span>
+                </div>
+                <div class="bar-wrap" id="incomeBars"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script src="js/ai-chat.js"></script>
+    <script>
+        if (!App.initPage('dashboard')) throw new Error('未登录');
+
+        function trendText(cur, prev, unit) {
+            const diff = cur - prev;
+            if (diff === 0) return '与昨日持平';
+            return diff > 0
+                ? `<span class="trend-up">↑ 较昨日多 ${diff} ${unit}</span>`
+                : `<span class="trend-down">↓ 较昨日少 ${Math.abs(diff)} ${unit}</span>`;
+        }
+
+        async function loadStats() {
+            let s;
+            try {
+                s = await App.api('/stats');
+            } catch (err) {
+                App.toast(err.message, 'error');
+                return;
+            }
+
+            document.getElementById('todayAppointments').textContent = s.todayAppointments;
+            document.getElementById('todayTrend').innerHTML =
+                trendText(s.todayAppointments, s.yesterdayAppointments, '个');
+
+            document.getElementById('totalPets').textContent = s.totalPets;
+            document.getElementById('petTrend').textContent =
+                `主人 ${s.totalOwners} 位 · 医生 ${s.totalDoctors} 位`;
+
+            document.getElementById('unpaidCount').textContent = s.unpaidCount + ' 笔';
+            document.getElementById('unpaidAmount').textContent =
+                '待收合计 ' + App.money(s.unpaidAmount);
+
+            document.getElementById('monthIncome').textContent = App.money(s.monthIncome);
+            const diff = s.monthIncome - s.lastMonthIncome;
+            document.getElementById('incomeTrend').innerHTML = diff === 0
+                ? '与上月持平'
+                : (diff > 0
+                    ? `<span class="trend-up">↑ 比上月多 ${App.money(diff)}</span>`
+                    : `<span class="trend-down">↓ 比上月少 ${App.money(Math.abs(diff))}</span>`);
+
+            // 最近预约
+            const tbody = document.getElementById('recentAppointments');
+            if (!s.recentAppointments.length) {
+                App.renderEmpty(tbody, 5, '还没有预约记录');
+            } else {
+                tbody.innerHTML = s.recentAppointments.map(a => {
+                    let cls = 'badge-warning';
+                    if (a.status === '已完成') cls = 'badge-success';
+                    else if (a.status === '已取消') cls = 'badge-danger';
+                    return `<tr>
+                        <td>${App.fmtDateTime(a.appoint_time)}</td>
+                        <td>${App.escapeHtml(a.pet_name || '-')}</td>
+                        <td>${App.escapeHtml(a.owner_name || '-')}</td>
+                        <td>${App.escapeHtml(a.service_type || '-')}</td>
+                        <td><span class="badge ${cls}">${App.escapeHtml(a.status)}</span></td>
+                    </tr>`;
+                }).join('');
+            }
+
+            // 提醒
+            const st = s.stockAlerts;
+            const alertRows = [
+                { label: '💊 药品已过期', val: st.expired, cls: st.expired > 0 ? 'danger' : 'ok', href: 'medicines.html' },
+                { label: '⏳ 30 天内到期', val: st.expiring, cls: st.expiring > 0 ? 'warn' : 'ok', href: 'medicines.html' },
+                { label: '📦 库存不足（<10）', val: st.lowStock, cls: st.lowStock > 0 ? 'warn' : 'ok', href: 'medicines.html' },
+                { label: '📅 待就诊预约', val: s.pendingAppointments, cls: s.pendingAppointments > 0 ? 'warn' : 'ok', href: 'appointments.html' },
+                { label: '💰 未收款账单', val: s.unpaidCount, cls: s.unpaidCount > 0 ? 'warn' : 'ok', href: 'bills.html' }
+            ];
+            document.getElementById('alertList').innerHTML = alertRows.map(r => `
+                <div class="alert-row ${r.cls}" style="cursor:pointer" onclick="location.href='${r.href}'">
+                    <span class="label">${r.label}</span>
+                    <span class="val">${r.val}</span>
+                </div>`).join('');
+
+            // 近 12 个月收入条形图
+            const trend = s.incomeTrend || [];
+            const bars = document.getElementById('incomeBars');
+            if (!trend.length) {
+                bars.innerHTML = '<div class="empty">暂无收入数据</div>';
+            } else {
+                const max = Math.max.apply(null, trend.map(t => t.amount).concat([1]));
+                // 12 根柱子挤在一行，标签用「2.32万」而不是「¥23,208.50」，否则会把图表撑爆
+                const short = n => n >= 10000 ? (n / 10000).toFixed(2) + '万' : Math.round(n).toString();
+                bars.innerHTML = trend.map(t => {
+                    const h = Math.max(3, Math.round(t.amount / max * 100));
+                    return `<div class="bar-item" title="${App.money(t.amount)}">
+                        <div class="bar-val">${t.amount > 0 ? short(t.amount) : '-'}</div>
+                        <div class="bar" style="height:${h}%"></div>
+                        <div class="bar-label">${t.month.slice(5)}月</div>
+                    </div>`;
+                }).join('');
+            }
+        }
+
+        /* ---------------- 数据分析助手 ---------------- */
+        // 后端会先把 /api/stats 的结果拼成文字再交给模型，
+        // 所以这里的回答问题不会因为模型"算错数"而跟页面上的数字打架
+        const analysisChat = App.aiChat({
+            kind: 'analysis',
+            title: '📊 数据分析助手',
+            subtitle: '基于本院实时数据回答问题',
+            intro: '你好。我会先读取本院当前数据（收入、预约、库存、待收款），再基于这些数据回答。\n\n可以问我经营情况、环比变化、有哪些风险要处理。',
+            suggestions: [
+                '本月经营情况怎么样？和上月比呢？',
+                '现在有哪些风险需要尽快处理？',
+                '库存和待收款方面有什么问题？',
+                '用三句话给院长写个月度小结'
+            ],
+            placeholder: '例如：本月收入比上月怎么样？',
+            tip: '数据取自本院库内快照 · 由云服务大模型实时解读'
+        });
+
+        document.getElementById('analysisBtn').addEventListener('click', function () {
+            analysisChat.open();
+        });
+
+        loadStats();
+    </script>
+</body>
+</html>

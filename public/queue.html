@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>叫号工作台 - 宠物医院管理系统</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="header">
+        <h1>🏥 宠物医院管理系统</h1>
+        <div class="user-info">
+            <span>👤 <span id="userName"></span></span>
+            <span class="logout">退出登录</span>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="sidebar" id="sidebar"></div>
+
+        <div class="main">
+            <div class="toolbar">
+                <div class="toolbar-left">
+                    <button class="btn btn-primary" id="checkinBtn">🎫 签到取号</button>
+                    <button class="btn" id="refreshBtn">🔄 刷新</button>
+                    <button class="btn" id="screenBtn">📺 打开叫号大屏</button>
+                </div>
+                <div class="toolbar-right">
+                    <span class="q-hint" id="todayInfo">今天 -</span>
+                    <label class="q-auto"><input type="checkbox" id="autoRefresh" checked> 每 5 秒自动刷新</label>
+                </div>
+            </div>
+
+            <div class="stats-grid five" id="statGrid">
+                <div class="stat-card"><h3>今日取号</h3><div class="number" id="sTotal">0</div></div>
+                <div class="stat-card"><h3>等待中</h3><div class="number" id="sWaiting">0</div></div>
+                <div class="stat-card"><h3>正在叫号</h3><div class="number" id="sCalling">0</div></div>
+                <div class="stat-card"><h3>已完成</h3><div class="number" id="sDone">0</div></div>
+                <div class="stat-card"><h3>平均每位</h3><div class="number" id="sAvg">-</div><div class="trend">按历史就诊间隔中位数估算</div></div>
+            </div>
+
+            <div id="board" class="q-board"></div>
+        </div>
+    </div>
+
+    <!-- 签到取号 -->
+    <div class="modal" id="checkinModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>签到取号</h3>
+                <span class="close-btn" data-close>&times;</span>
+            </div>
+            <div class="form-group">
+                <label for="checkinMode">取号方式</label>
+                <select id="checkinMode">
+                    <option value="appoint">按今日预约取号（推荐）</option>
+                    <option value="walkin">现场挂号（选宠物 + 医生）</option>
+                </select>
+            </div>
+
+            <div id="modeAppoint">
+                <div class="form-group">
+                    <label class="req" for="appointSelect">今日待就诊预约</label>
+                    <select id="appointSelect"></select>
+                </div>
+                <p class="q-tip">只列出今天「待就诊」且还没取过号的预约。</p>
+            </div>
+
+            <div id="modeWalkin" style="display:none">
+                <div class="form-group">
+                    <label class="req" for="petSelect">宠物</label>
+                    <input type="text" id="petSearch" placeholder="🔍 输入宠物名 / 主人手机号筛选">
+                    <select id="petSelect" size="6" style="margin-top:8px"></select>
+                </div>
+                <div class="form-group">
+                    <label for="walkDoc">指定医生（可选）</label>
+                    <select id="walkDoc"><option value="">不指定</option></select>
+                </div>
+            </div>
+
+            <div class="q-actions">
+                <button class="btn btn-primary" id="checkinConfirm">确认取号</button>
+                <button class="btn" data-close>取消</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script>
+    (function () {
+        if (!App.initPage('queue')) return;
+
+        var autoTimer = null;
+
+        function $(id) { return document.getElementById(id); }
+
+        /* ---------------------------- 数据加载 ---------------------------- */
+        async function load() {
+            try {
+                var res = await Promise.all([
+                    App.api('/queue/board'),
+                    App.api('/queue/today')
+                ]);
+                renderBoard(res[0]);
+                renderStats(res[1], res[0]);
+            } catch (e) {
+                // 自动刷新失败不打扰用户，避免每 5 秒弹一次
+                if (!autoTimer) App.toast(e.message, 'error');
+            }
+        }
+
+        function renderStats(today, board) {
+            var rows = today.rows || [];
+            $('sTotal').textContent = rows.length;
+            $('sWaiting').textContent = rows.filter(function (r) { return r.status === '等待'; }).length;
+            $('sCalling').textContent = rows.filter(function (r) { return r.status === '叫号中' || r.status === '就诊中'; }).length;
+            $('sDone').textContent = rows.filter(function (r) { return r.status === '完成'; }).length;
+            $('sAvg').textContent = today.avgMinutes ? today.avgMinutes + ' 分钟' : '-';
+            $('todayInfo').textContent = '今天 ' + today.date + ' · 无人认领号票 ' + (board.unassigned || []).length + ' 个';
+        }
+
+        var STATUS_BADGE = {
+            '等待': 'badge-warning',
+            '叫号中': 'badge-danger',
+            '就诊中': 'badge-purple',
+            '过号': 'badge-gray',
+            '完成': 'badge-success'
+        };
+
+        function renderBoard(board) {
+            var box = $('board');
+            var list = (board.board || []).slice();
+
+            if (!list.length) {
+                box.innerHTML = '<div class="empty">还没有医生资料，先去「医生管理」添加医生</div>';
+                return;
+            }
+
+            box.innerHTML = list.map(function (d) {
+                var calling = d.calling;
+                var waiting = d.waiting || [];
+
+                var callingHtml = calling
+                    ? '<div class="q-calling">'
+                        + '<div class="q-no">' + App.escapeHtml(calling.ticket_no) + '</div>'
+                        + '<div class="q-who">' + App.escapeHtml(calling.pet_name) + ' · ' + App.escapeHtml(calling.owner_name) + '</div>'
+                        + '<div class="q-calling-ops">'
+                        + '<button class="btn-sm btn-primary" data-act="start" data-id="' + calling.id + '">开始就诊</button>'
+                        + '<button class="btn-sm btn-warning" data-act="skip" data-id="' + calling.id + '">过号</button>'
+                        + '<button class="btn-sm btn-success" data-act="done" data-id="' + calling.id + '">完成</button>'
+                        + '</div>'
+                      + '</div>'
+                    : '<div class="q-idle">暂无叫号</div>';
+
+                var nextHtml = waiting.length
+                    ? waiting.slice(0, 4).map(function (w) {
+                        return '<div class="q-item">'
+                            + '<span class="q-item-no">' + App.escapeHtml(w.ticket_no) + '</span>'
+                            + '<span class="q-item-name">' + App.escapeHtml(w.pet_name) + '</span>'
+                            + '<span class="q-item-owner">' + App.escapeHtml(w.owner_name) + '</span>'
+                            + '<button class="btn-sm btn-primary" data-act="call" data-id="' + w.id + '">叫号</button>'
+                            + '<button class="btn-sm btn-warning" data-act="skip" data-id="' + w.id + '">过号</button>'
+                          + '</div>';
+                    }).join('')
+                    : '<div class="q-empty-line">暂无候诊</div>';
+
+                var more = waiting.length > 4
+                    ? '<div class="q-more">还有 ' + (waiting.length - 4) + ' 位在后排</div>' : '';
+
+                return '<div class="q-card">'
+                    + '<div class="q-card-head">'
+                        + '<div><div class="q-doc">' + App.escapeHtml(d.docName) + '</div>'
+                        + '<div class="q-room">' + App.escapeHtml(d.room || '未分配诊室') + ' · ' + App.escapeHtml(d.specialty || '') + '</div></div>'
+                        + '<div class="q-count">候诊 <b>' + waiting.length + '</b> 位</div>'
+                    + '</div>'
+                    + callingHtml
+                    + '<div class="q-list">' + nextHtml + more + '</div>'
+                    + '</div>';
+            }).join('');
+        }
+
+        /* ---------------------------- 操作 ---------------------------- */
+        var ACT_TEXT = { call: '叫号', start: '开始就诊', skip: '过号', done: '完成' };
+
+        $('board').addEventListener('click', async function (e) {
+            var btn = e.target.closest('[data-act]');
+            if (!btn) return;
+            var act = btn.dataset.act;
+            var id = btn.dataset.id;
+            if (act === 'skip' && !confirm('确认把这位置为过号？')) return;
+
+            btn.disabled = true;
+            try {
+                await App.api('/queue/' + id + '/' + act, { method: 'POST', body: {} });
+                App.toast(ACT_TEXT[act] + '成功', 'success');
+                await load();
+            } catch (err) {
+                App.toast(err.message, 'error');
+                btn.disabled = false;
+            }
+        });
+
+        $('refreshBtn').addEventListener('click', function () { load(); App.toast('已刷新'); });
+        $('screenBtn').addEventListener('click', function () {
+            window.open('display.html', 'queueScreen', 'width=1280,height=760');
+        });
+
+        $('autoRefresh').addEventListener('change', function () {
+            if (this.checked) startAuto(); else stopAuto();
+        });
+        function startAuto() {
+            stopAuto();
+            autoTimer = setInterval(load, 5000);
+        }
+        function stopAuto() {
+            if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
+        }
+        startAuto();
+
+        /* ---------------------------- 签到取号 ---------------------------- */
+        var modal = $('checkinModal');
+
+        $('checkinBtn').addEventListener('click', async function () {
+            App.openModal('checkinModal');
+            $('appointSelect').innerHTML = '<option value="">加载中…</option>';
+            try {
+                var today = await App.api('/queue/today');
+                var ticketed = {};
+                (today.rows || []).forEach(function (r) {
+                    if (r.appoint_id) ticketed[r.appoint_id] = r.ticket_no;
+                });
+                var apps = await App.api('/appointments?status=' + encodeURIComponent('待就诊'));
+                var dateStr = today.date;
+                var avail = apps.filter(function (a) {
+                    return String(a.appoint_time || '').slice(0, 10) === dateStr && !ticketed[a.id];
+                });
+                $('appointSelect').innerHTML = avail.length
+                    ? avail.map(function (a) {
+                        var t = String(a.appoint_time || '').replace('T', ' ').slice(11, 16);
+                        return '<option value="' + a.id + '">' + t + ' · ' + App.escapeHtml(a.pet_name)
+                            + '（' + App.escapeHtml(a.owner_name || '') + '）· ' + App.escapeHtml(a.service_type || '')
+                            + (a.doctor_name ? ' · ' + App.escapeHtml(a.doctor_name) : '') + '</option>';
+                    }).join('')
+                    : '<option value="">今天没有可签到的预约</option>';
+            } catch (e) {
+                $('appointSelect').innerHTML = '<option value="">加载失败：' + App.escapeHtml(e.message) + '</option>';
+            }
+            loadPets();
+            loadDocs();
+        });
+
+        $('checkinMode').addEventListener('change', function () {
+            var appoint = this.value === 'appoint';
+            $('modeAppoint').style.display = appoint ? '' : 'none';
+            $('modeWalkin').style.display = appoint ? 'none' : '';
+        });
+
+        var allPets = [];
+        async function loadPets() {
+            if (allPets.length) { fillPetSelect(''); return; }
+            try {
+                var pets = await App.api('/pets');
+                allPets = pets;
+                fillPetSelect('');
+            } catch (e) { /* 提示由确认按钮统一报 */ }
+        }
+        function fillPetSelect(kw) {
+            var box = $('petSelect');
+            var list = allPets;
+            if (kw) {
+                var k = kw.toLowerCase();
+                list = allPets.filter(function (p) {
+                    return String(p.pet_name || '').toLowerCase().indexOf(k) >= 0
+                        || String(p.owner_name || '').toLowerCase().indexOf(k) >= 0
+                        || String(p.owner_phone || '').indexOf(kw) >= 0;
+                });
+            }
+            box.innerHTML = list.length
+                ? list.map(function (p) {
+                    return '<option value="' + p.id + '">' + App.escapeHtml(p.pet_name)
+                        + '（' + App.escapeHtml(p.pet_type || '') + '）· ' + App.escapeHtml(p.owner_name || '')
+                        + ' ' + App.escapeHtml(p.owner_phone || '') + '</option>';
+                }).join('')
+                : '<option value="">没有匹配的宠物</option>';
+        }
+        $('petSearch').addEventListener('input', function () { fillPetSelect(this.value.trim()); });
+
+        async function loadDocs() {
+            if ($('walkDoc').dataset.loaded) return;
+            try {
+                var docs = await App.api('/doctors');
+                $('walkDoc').innerHTML = '<option value="">不指定</option>' + docs.map(function (d) {
+                    return '<option value="' + d.id + '">' + App.escapeHtml(d.doc_name)
+                        + ' · ' + App.escapeHtml(d.specialty || '') + '</option>';
+                }).join('');
+                $('walkDoc').dataset.loaded = '1';
+            } catch (e) { /* 忽略，取号时若不指定医生也能用 */ }
+        }
+
+        $('checkinConfirm').addEventListener('click', async function () {
+            var btn = this;
+            var body = {};
+            if ($('checkinMode').value === 'appoint') {
+                var aid = $('appointSelect').value;
+                if (!aid) return App.toast('请选择一条今日预约', 'warning');
+                body.appointmentId = Number(aid);
+            } else {
+                var pid = $('petSelect').value;
+                if (!pid) return App.toast('请选择宠物', 'warning');
+                body.pet_id = Number(pid);
+                if ($('walkDoc').value) body.docId = Number($('walkDoc').value);
+            }
+            btn.disabled = true;
+            try {
+                var r = await App.api('/queue/checkin', { method: 'POST', body: body });
+                App.toast(r.msg + (r.room ? '，请到 ' + r.room : ''), 'success');
+                App.closeModal('checkinModal');
+                await load();
+            } catch (e) {
+                App.toast(e.message, 'error');
+            } finally {
+                btn.disabled = false;
+            }
+        });
+
+        load();
+    })();
+    </script>
+</body>
+</html>

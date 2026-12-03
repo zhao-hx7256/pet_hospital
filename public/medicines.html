@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>药品库存 - 宠物医院管理系统</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="header">
+        <h1>🏥 宠物医院管理系统</h1>
+        <div class="user-info">
+            <span>👤 <span id="userName"></span></span>
+            <span class="logout">退出登录</span>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="sidebar" id="sidebar"></div>
+
+        <div class="main">
+            <div class="toolbar">
+                <div class="toolbar-left">
+                    <button class="btn btn-primary" id="addBtn">➕ 添加药品</button>
+                </div>
+                <div class="toolbar-right">
+                    <select class="filter-select" id="categoryFilter">
+                        <option value="">全部分类</option>
+                        <option value="疫苗">疫苗</option>
+                        <option value="驱虫">驱虫</option>
+                        <option value="抗生素">抗生素</option>
+                        <option value="消化系统">消化系统</option>
+                        <option value="皮肤耳科">皮肤耳科</option>
+                        <option value="眼科">眼科</option>
+                        <option value="镇痛解热">镇痛解热</option>
+                        <option value="消毒外用">消毒外用</option>
+                        <option value="营养保健">营养保健</option>
+                        <option value="其他">其他</option>
+                    </select>
+                    <select class="filter-select" id="statusFilter">
+                        <option value="">全部状态</option>
+                        <option value="expired">已过期</option>
+                        <option value="expiring">临期（30 天内）</option>
+                        <option value="low">库存不足</option>
+                        <option value="normal">正常</option>
+                    </select>
+                    <input type="text" class="search-box" id="searchInput" placeholder="🔍 搜索药品名">
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>药品名</th>
+                                <th>分类</th>
+                                <th>库存</th>
+                                <th>单价</th>
+                                <th>有效期</th>
+                                <th>剩余天数</th>
+                                <th>状态</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="medicineTable"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="medicineModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modalTitle">添加药品</h3>
+                <span class="close-btn" data-close>&times;</span>
+            </div>
+            <input type="hidden" id="medicineId">
+            <div class="form-group">
+                <label class="req" for="medName">药品名</label>
+                <input type="text" id="medName" placeholder="请输入药品名称" maxlength="50">
+            </div>
+            <div class="form-group">
+                <label class="req" for="medCategory">分类</label>
+                <select id="medCategory">
+                    <option value="疫苗">疫苗</option>
+                    <option value="驱虫">驱虫</option>
+                    <option value="抗生素">抗生素</option>
+                    <option value="消化系统">消化系统</option>
+                    <option value="皮肤耳科">皮肤耳科</option>
+                    <option value="眼科">眼科</option>
+                    <option value="镇痛解热">镇痛解热</option>
+                    <option value="消毒外用">消毒外用</option>
+                    <option value="营养保健">营养保健</option>
+                    <option value="其他">其他</option>
+                </select>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="req" for="medStock">库存数量</label>
+                    <input type="number" id="medStock" min="0" step="1" placeholder="0">
+                </div>
+                <div class="form-group">
+                    <label class="req" for="medPrice">单价（元）</label>
+                    <input type="number" id="medPrice" min="0" step="0.01" placeholder="0.00">
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="req" for="medExpire">有效期</label>
+                <input type="date" id="medExpire">
+            </div>
+            <button class="btn btn-primary" id="saveBtn" style="width:100%;margin-top:6px">保 存</button>
+        </div>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script>
+        if (!App.initPage('medicines')) throw new Error('未登录');
+
+        let allMedicines = [];
+
+        // 分类 -> 徽章配色（与后端 CATEGORIES 保持一致）
+        const CATEGORY_CLS = {
+            '疫苗': 'badge-teal',
+            '驱虫': 'badge-info',
+            '抗生素': 'badge-danger',
+            '消化系统': 'badge-warning',
+            '皮肤耳科': 'badge-purple',
+            '眼科': 'badge-success',
+            '镇痛解热': 'badge-gray',
+            '消毒外用': 'badge-gray',
+            '营养保健': 'badge-success',
+            '其他': 'badge-info'
+        };
+
+        function statusOf(m) {
+            if (m.is_expired) return { text: '已过期', cls: 'badge-danger', key: 'expired' };
+            if (m.is_expiring_soon) return { text: '即将过期', cls: 'badge-warning', key: 'expiring' };
+            if (m.is_low_stock) return { text: '库存不足', cls: 'badge-warning', key: 'low' };
+            return { text: '正常', cls: 'badge-success', key: 'normal' };
+        }
+
+        function render(data) {
+            const tbody = document.getElementById('medicineTable');
+            if (!data.length) { App.renderEmpty(tbody, 9, '暂无药品，点击左上角「添加药品」'); return; }
+            tbody.innerHTML = data.map(m => {
+                const s = statusOf(m);
+                const days = m.days_left;
+                let daysText = '-';
+                if (days !== null && days !== undefined) {
+                    daysText = days < 0
+                        ? `<span style="color:#e74c3c">已过期 ${Math.abs(days)} 天</span>`
+                        : `${days} 天`;
+                }
+                return `<tr>
+                    <td>${m.id}</td>
+                    <td>${App.escapeHtml(m.med_name)}</td>
+                    <td><span class="badge ${CATEGORY_CLS[m.category] || 'badge-info'}">${App.escapeHtml(m.category || '其他')}</span></td>
+                    <td>${m.is_low_stock
+                        ? `<span style="color:#e67e22;font-weight:600">${m.stock}</span>`
+                        : m.stock}</td>
+                    <td>${App.money(m.price)}</td>
+                    <td>${App.fmtDate(m.expire_date)}</td>
+                    <td>${daysText}</td>
+                    <td><span class="badge ${s.cls}">${s.text}</span></td>
+                    <td class="actions">
+                        <button class="btn-sm btn-primary" data-stock="${m.id}">入库/出库</button>
+                        <button class="btn-sm btn-warning" data-edit="${m.id}">编辑</button>
+                        <button class="btn-sm btn-danger" data-del="${m.id}">删除</button>
+                    </td>
+                </tr>`;
+            }).join('');
+
+            tbody.querySelectorAll('[data-edit]').forEach(b =>
+                b.addEventListener('click', () => openEdit(Number(b.dataset.edit))));
+            tbody.querySelectorAll('[data-del]').forEach(b =>
+                b.addEventListener('click', () => removeMedicine(Number(b.dataset.del), b.dataset.name)));
+            tbody.querySelectorAll('[data-stock]').forEach(b =>
+                b.addEventListener('click', () => adjustStock(Number(b.dataset.stock))));
+        }
+
+        function filter() {
+            const kw = document.getElementById('searchInput').value.trim().toLowerCase();
+            const st = document.getElementById('statusFilter').value;
+            const cat = document.getElementById('categoryFilter').value;
+            let data = allMedicines;
+            if (kw) data = data.filter(m =>
+                String(m.med_name || '').toLowerCase().includes(kw) ||
+                String(m.category || '').toLowerCase().includes(kw));
+            if (cat) data = data.filter(m => m.category === cat);
+            if (st) data = data.filter(m => statusOf(m).key === st);
+            render(data);
+        }
+
+        async function load() {
+            try {
+                allMedicines = await App.api('/medicines');
+                filter();
+            } catch (err) {
+                App.toast('加载失败：' + err.message, 'error');
+            }
+        }
+
+        function openAdd() {
+            document.getElementById('modalTitle').textContent = '添加药品';
+            document.getElementById('medicineId').value = '';
+            document.getElementById('medName').value = '';
+            document.getElementById('medCategory').value = '其他';
+            document.getElementById('medStock').value = '';
+            document.getElementById('medPrice').value = '';
+            document.getElementById('medExpire').value = '';
+            document.getElementById('medName').disabled = false;
+            App.openModal('medicineModal');
+            document.getElementById('medName').focus();
+        }
+
+        function openEdit(id) {
+            const m = allMedicines.find(x => x.id === id);
+            if (!m) return;
+            document.getElementById('modalTitle').textContent = '编辑药品';
+            document.getElementById('medicineId').value = m.id;
+            document.getElementById('medName').value = m.med_name || '';
+            document.getElementById('medCategory').value = m.category || '其他';
+            document.getElementById('medStock').value = m.stock;
+            document.getElementById('medPrice').value = Number(m.price) || 0;
+            document.getElementById('medExpire').value = m.expire_date ? App.fmtDate(m.expire_date).replace(/\//g, '-') : '';
+            App.openModal('medicineModal');
+        }
+
+        async function save() {
+            const id = document.getElementById('medicineId').value;
+            const body = {
+                med_name: document.getElementById('medName').value.trim(),
+                category: document.getElementById('medCategory').value,
+                stock: document.getElementById('medStock').value,
+                price: document.getElementById('medPrice').value,
+                expire_date: document.getElementById('medExpire').value
+            };
+            if (!body.med_name) { App.toast('请填写药品名', 'warning'); return; }
+            if (body.stock === '') { App.toast('请填写库存数量（可以为 0）', 'warning'); return; }
+            if (body.price === '') { App.toast('请填写单价', 'warning'); return; }
+            if (!body.expire_date) { App.toast('请选择有效期', 'warning'); return; }
+
+            const btn = document.getElementById('saveBtn');
+            btn.disabled = true;
+            try {
+                const r = id
+                    ? await App.api('/medicines/' + id, { method: 'PUT', body })
+                    : await App.api('/medicines', { method: 'POST', body });
+                App.toast(r.msg || '保存成功', 'success');
+                App.closeModal('medicineModal');
+                load();
+            } catch (err) {
+                App.toast(err.message, 'error');
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        async function adjustStock(id) {
+            const m = allMedicines.find(x => x.id === id);
+            if (!m) return;
+            const input = prompt(
+                `药品：${m.med_name}（当前库存 ${m.stock}）\n\n请输入变动数量：\n填正数=入库，填负数=出库，例如 20 或 -5`,
+                '10'
+            );
+            if (input === null || input.trim() === '') return;
+            const delta = Number(input);
+            if (!Number.isInteger(delta) || delta === 0) {
+                App.toast('请输入非 0 的整数', 'warning');
+                return;
+            }
+            try {
+                const r = await App.api('/medicines/' + id + '/stock', { method: 'PATCH', body: { delta } });
+                App.toast(r.msg, 'success');
+                load();
+            } catch (err) {
+                App.toast(err.message, 'error');
+            }
+        }
+
+        async function removeMedicine(id) {
+            const m = allMedicines.find(x => x.id === id);
+            if (!confirm(`确定删除药品「${m ? m.med_name : id}」？`)) return;
+            try {
+                const r = await App.api('/medicines/' + id, { method: 'DELETE' });
+                App.toast(r.msg || '删除成功', 'success');
+                load();
+            } catch (err) {
+                App.toast('删除失败：' + err.message, 'error');
+            }
+        }
+
+        document.getElementById('addBtn').addEventListener('click', openAdd);
+        document.getElementById('saveBtn').addEventListener('click', save);
+        document.getElementById('searchInput').addEventListener('input', filter);
+        document.getElementById('statusFilter').addEventListener('change', filter);
+        document.getElementById('categoryFilter').addEventListener('change', filter);
+        document.querySelectorAll('[data-close]').forEach(el =>
+            el.addEventListener('click', () => App.closeModal('medicineModal')));
+
+        load();
+    </script>
+</body>
+</html>

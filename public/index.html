@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>登录 - 宠物医院管理系统</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        body {
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(140deg, #0B4F4A 0%, #0F766E 55%, #12796F 100%);
+        }
+        .login-box {
+            background: #fff;
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, .2);
+            width: 400px;
+            max-width: 92vw;
+        }
+        .login-box h2 { text-align: center; color: #333; margin-bottom: 8px; font-size: 22px; }
+        .login-box .sub { text-align: center; color: #95a5a6; font-size: 13px; margin-bottom: 26px; }
+        button {
+            width: 100%;
+            padding: 12px;
+            background: #0F766E;
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            font-family: inherit;
+            cursor: pointer;
+            transition: background .2s;
+            margin-top: 6px;
+        }
+        button:hover { background: #0B5C56; }
+        button:disabled { opacity: .65; cursor: not-allowed; }
+        .error {
+            color: #e74c3c;
+            text-align: center;
+            margin-top: 14px;
+            font-size: 14px;
+            min-height: 20px;
+        }
+        .tips {
+            margin-top: 22px;
+            padding-top: 16px;
+            border-top: 1px dashed #ecf0f1;
+            font-size: 12px;
+            color: #95a5a6;
+            line-height: 1.9;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-box">
+        <h2>🏥 宠物医院管理系统</h2>
+        <div class="sub">请使用医院分配的账号登录</div>
+        <div class="form-group">
+            <label for="username">用户名</label>
+            <input type="text" id="username" placeholder="请输入用户名" autocomplete="username">
+        </div>
+        <div class="form-group">
+            <label for="password">密码</label>
+            <input type="password" id="password" placeholder="请输入密码" autocomplete="current-password">
+        </div>
+        <button id="loginBtn">登 录</button>
+        <p class="error" id="errorMsg"></p>
+        <div class="tips">
+            演示账号：admin / 123456（管理员）<br>
+            其它角色：doctor1（医生）、front1（前台）、pharm1（药房管理员）<br>
+            员工账号密码都是 123456，不同角色登录后菜单不同
+            <a href="portal.html" style="display:block;margin-top:12px;color:#0F766E;text-decoration:none;font-weight:600;">
+                🐾 我是宠物主人，用手机号登录 →
+            </a>
+        </div>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script>
+        const btn = document.getElementById('loginBtn');
+        const errEl = document.getElementById('errorMsg');
+
+        function showError(msg) {
+            errEl.textContent = msg;
+        }
+
+        async function login() {
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value;
+
+            if (!username || !password) { showError('请输入用户名和密码'); return; }
+
+            showError('');
+            btn.disabled = true;
+            btn.textContent = '登录中...';
+            try {
+                const data = await App.api('/login', {
+                    method: 'POST',
+                    body: { username: username, password: password }
+                });
+                localStorage.setItem('token', data.token);
+                localStorage.setItem('role', data.role);
+                localStorage.setItem('name', data.name);
+                localStorage.setItem('kind', data.kind || 'staff');
+                location.href = data.kind === 'owner' ? 'portal.html' : 'dashboard.html';
+            } catch (err) {
+                showError(err.message);
+                btn.disabled = false;
+                btn.textContent = '登 录';
+            }
+        }
+
+        btn.addEventListener('click', login);
+        ['username', 'password'].forEach(function (id) {
+            document.getElementById(id).addEventListener('keypress', function (e) {
+                if (e.key === 'Enter') login();
+            });
+        });
+
+        // 已登录直接进对应端
+        if (localStorage.getItem('token')) {
+            location.href = localStorage.getItem('role') === '主人' ? 'portal.html' : 'dashboard.html';
+        }
+    </script>
+</body>
+</html>

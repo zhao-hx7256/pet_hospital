@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <script src="js/cloud-config.js"></script>
+  <script src="js/sdk/workbuddy-cloud.js"></script>
+  <script src="js/cloud.js"></script>
+  <script src="js/kb.js"></script>
+  <script src="js/triage.js"></script>
+  <script src="fixtures.js"></script>
+  <script src="js/demo-api.js"></script>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>预约管理 - 宠物医院管理系统</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="header">
+        <h1>🏥 宠物医院管理系统</h1>
+        <div class="user-info">
+            <span>👤 <span id="userName"></span></span>
+            <span class="logout">退出登录</span>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="sidebar" id="sidebar"></div>
+
+        <div class="main">
+            <div class="toolbar">
+                <div class="toolbar-left">
+                    <button class="btn btn-primary" id="addBtn">➕ 新增预约</button>
+                    <button class="btn" id="triageBtn">🩺 不确定挂什么科？</button>
+                </div>
+                <div class="toolbar-right">
+                    <select class="filter-select" id="statusFilter">
+                        <option value="">全部状态</option>
+                        <option value="待就诊">待就诊</option>
+                        <option value="已完成">已完成</option>
+                        <option value="已取消">已取消</option>
+                    </select>
+                    <input type="date" class="filter-select" id="dateFilter">
+                    <input type="text" class="search-box" id="searchInput" placeholder="🔍 搜索宠物 / 主人 / 电话">
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>预约时间</th>
+                                <th>宠物</th>
+                                <th>主人</th>
+                                <th>医生</th>
+                                <th>服务类型</th>
+                                <th>状态</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="appointmentTable"></tbody>
+                    </table>
+                </div>
+                <div class="pager" id="pager"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="appointmentModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>新增预约</h3>
+                <span class="close-btn" data-close>&times;</span>
+            </div>
+            <div class="form-group">
+                <label class="req" for="petId">宠物</label>
+                <select id="petId"></select>
+            </div>
+            <div class="form-group">
+                <label for="doctorId">医生</label>
+                <select id="doctorId"></select>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="req" for="appTime">预约时间</label>
+                    <input type="datetime-local" id="appTime">
+                </div>
+                <div class="form-group">
+                    <label class="req" for="serviceType">服务类型</label>
+                    <select id="serviceType">
+                        <option value="挂号">挂号</option>
+                        <option value="体检">体检</option>
+                        <option value="疫苗">疫苗</option>
+                        <option value="驱虫">驱虫</option>
+                        <option value="手术">手术</option>
+                        <option value="美容">美容</option>
+                    </select>
+                </div>
+            </div>
+            <button class="btn btn-primary" id="saveBtn" style="width:100%;margin-top:6px">保 存</button>
+        </div>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script src="js/ai-chat.js"></script>
+    <script>
+        if (!App.initPage('appointments')) throw new Error('未登录');
+
+        let allAppointments = [];
+
+        function statusBadge(s) {
+            if (s === '已完成') return '<span class="badge badge-success">已完成</span>';
+            if (s === '已取消') return '<span class="badge badge-danger">已取消</span>';
+            return '<span class="badge badge-warning">待就诊</span>';
+        }
+
+        function render(data) {
+            const tbody = document.getElementById('appointmentTable');
+            if (!data.length) { App.renderEmpty(tbody, 8, '没有符合条件的预约'); return; }
+            tbody.innerHTML = data.map(a => {
+                const actions = [];
+                if (a.status === '待就诊') {
+                    actions.push(`<button class="btn-sm btn-primary" data-visit="${a.id}" data-pet="${a.pet_id}" data-doc="${a.doc_id || ''}">转就诊</button>`);
+                    actions.push(`<button class="btn-sm btn-success" data-done="${a.id}">完成</button>`);
+                    actions.push(`<button class="btn-sm btn-warning" data-cancel="${a.id}">取消</button>`);
+                }
+                actions.push(`<button class="btn-sm btn-danger" data-del="${a.id}">删除</button>`);
+
+                return `<tr>
+                    <td>${a.id}</td>
+                    <td>${App.fmtDateTime(a.appoint_time)}</td>
+                    <td>${App.escapeHtml(a.pet_name || '-')}</td>
+                    <td>${App.escapeHtml(a.owner_name || '-')}<br>
+                        <span style="font-size:12px;color:#95a5a6">${App.escapeHtml(a.owner_phone || '')}</span></td>
+                    <td>${App.escapeHtml(a.doctor_name || '未指定')}</td>
+                    <td>${App.escapeHtml(a.service_type || '-')}</td>
+                    <td>${statusBadge(a.status)}</td>
+                    <td class="actions">${actions.join('')}</td>
+                </tr>`;
+            }).join('');
+
+            tbody.querySelectorAll('[data-done]').forEach(b =>
+                b.addEventListener('click', () => setStatus(Number(b.dataset.done), '已完成')));
+            tbody.querySelectorAll('[data-cancel]').forEach(b =>
+                b.addEventListener('click', () => setStatus(Number(b.dataset.cancel), '已取消')));
+            tbody.querySelectorAll('[data-del]').forEach(b =>
+                b.addEventListener('click', () => removeAppointment(Number(b.dataset.del))));
+            tbody.querySelectorAll('[data-visit]').forEach(b =>
+                b.addEventListener('click', () => {
+                    const q = new URLSearchParams({
+                        pet_id: b.dataset.pet,
+                        appointment_id: b.dataset.visit,
+                        doc_id: b.dataset.doc || ''
+                    });
+                    location.href = 'records.html?' + q.toString();
+                }));
+        }
+
+        let page = 1;
+
+        async function load() {
+            const params = new URLSearchParams({ page: String(page), pageSize: '20' });
+            const st = document.getElementById('statusFilter').value;
+            const dt = document.getElementById('dateFilter').value;
+            const kw = document.getElementById('searchInput').value.trim();
+            if (st) params.set('status', st);
+            if (dt) params.set('date', dt);
+            if (kw) params.set('q', kw);
+
+            try {
+                const res = await App.api('/appointments?' + params.toString());
+                allAppointments = res.rows;
+                render(res.rows);
+                App.renderPager(document.getElementById('pager'), res, p => { page = p; load(); });
+            } catch (err) {
+                App.toast('加载失败：' + err.message, 'error');
+            }
+        }
+
+        async function loadOptions() {
+            try {
+                const res = await Promise.all([App.api('/pets?pageSize=0'), App.api('/doctors')]);
+                const pets = res[0].rows, doctors = res[1];
+
+                document.getElementById('petId').innerHTML = pets.length
+                    ? pets.map(p => `<option value="${p.id}">${App.escapeHtml(p.pet_name)}（${App.escapeHtml(p.owner_name || '无主人')}）</option>`).join('')
+                    : '<option value="">请先添加宠物</option>';
+
+                document.getElementById('doctorId').innerHTML = '<option value="">暂不指定</option>' +
+                    doctors.map(d => `<option value="${d.id}">${App.escapeHtml(d.doc_name)}${d.specialty ? '（' + App.escapeHtml(d.specialty) + '）' : ''}</option>`).join('');
+            } catch (err) {
+                App.toast('下拉选项加载失败：' + err.message, 'error');
+            }
+        }
+
+        function openAdd() {
+            if (!document.getElementById('petId').value) {
+                App.toast('请先在「宠物管理」中添加宠物', 'warning');
+                return;
+            }
+            document.getElementById('appTime').value = App.toLocalInput();
+            App.openModal('appointmentModal');
+        }
+
+        async function save() {
+            const body = {
+                pet_id: document.getElementById('petId').value,
+                doc_id: document.getElementById('doctorId').value || null,
+                appoint_time: document.getElementById('appTime').value,
+                service_type: document.getElementById('serviceType').value
+            };
+            if (!body.pet_id) { App.toast('请选择宠物', 'warning'); return; }
+            if (!body.appoint_time) { App.toast('请选择预约时间', 'warning'); return; }
+
+            const btn = document.getElementById('saveBtn');
+            btn.disabled = true;
+            try {
+                const r = await App.api('/appointments', { method: 'POST', body });
+                App.toast(r.msg || '预约成功', 'success');
+                App.closeModal('appointmentModal');
+                load();
+            } catch (err) {
+                App.toast(err.message, 'error');
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        async function setStatus(id, status) {
+            if (!confirm(`确定将预约 #${id} 标记为「${status}」？`)) return;
+            try {
+                const r = await App.api('/appointments/' + id + '/status', { method: 'PUT', body: { status } });
+                App.toast(r.msg || '已更新', 'success');
+                load();
+            } catch (err) {
+                App.toast(err.message, 'error');
+            }
+        }
+
+        async function removeAppointment(id) {
+            if (!confirm(`确定删除预约 #${id}？`)) return;
+            try {
+                const r = await App.api('/appointments/' + id, { method: 'DELETE' });
+                App.toast(r.msg || '删除成功', 'success');
+                load();
+            } catch (err) {
+                App.toast('删除失败：' + err.message, 'error');
+            }
+        }
+
+        document.getElementById('addBtn').addEventListener('click', openAdd);
+        document.getElementById('saveBtn').addEventListener('click', save);
+        document.getElementById('statusFilter').addEventListener('change', () => { page = 1; load(); });
+        document.getElementById('dateFilter').addEventListener('change', () => { page = 1; load(); });
+        let timer;
+        document.getElementById('searchInput').addEventListener('input', () => {
+            page = 1;
+            clearTimeout(timer);
+            timer = setTimeout(load, 260);
+        });
+        document.querySelectorAll('[data-close]').forEach(el =>
+            el.addEventListener('click', () => App.closeModal('appointmentModal')));
+
+        /* ---------------- 智能导诊助手 ---------------- */
+        // 后端只接受这 6 个服务类型，所以要从回答里映射回枚举值
+        const SERVICE_TYPES = ['挂号', '体检', '疫苗', '驱虫', '手术', '美容'];
+
+        function detectServiceType(text) {
+            const t = String(text || '');
+            // "挂『挂号』找内科王医生" 这种明确写法优先，避免一句话里同时出现"手术""美容"时判错
+            const explicit = t.match(/挂\s*[『「“"']?\s*(挂号|体检|疫苗|驱虫|手术|美容)/);
+            if (explicit) return explicit[1];
+            for (const s of SERVICE_TYPES) {
+                if (t.includes(s)) return s;
+            }
+            const rules = [
+                [/疫苗|免疫|狂犬|三联|四联|接种/, '疫苗'],
+                [/驱虫|蜱|跳蚤|寄生虫|体内外驱/, '驱虫'],
+                [/绝育|手术|骨折|肿物|肿块|结石|麻醉|开刀/, '手术'],
+                [/美容|洗澡|剃毛|指甲|清洁/, '美容'],
+                [/体检|检查|筛查|年检/, '体检'],
+                [/呕吐|腹泻|拉稀|发烧|发热|咳嗽|皮肤|耳朵|眼科|口腔|内科|外科|急诊|尿/, '挂号']
+            ];
+            for (const [re, s] of rules) if (re.test(t)) return s;
+            return '';
+        }
+
+        const triageChat = App.aiChat({
+            kind: 'triage',
+            identify: true,
+            title: '🩺 智能导诊助手',
+            subtitle: '多轮问诊 · 老客户能认出档案',
+            intro: '您好，我是安心宠物医院的导诊小助手。\n\n'
+                + '**想省事的话，先在上面填一下主人手机号再点「识别」** —— 老客户我能直接调出毛孩子的档案，'
+                + '先问问上次的情况；新客户我们就从头聊。\n\n'
+                + '也可以直接说：呕吐、皮肤痒、疫苗、绝育，或者问停车、医保、医生。',
+            suggestions: [
+                '你好，我想问一下',
+                '我家猫吐了两天，精神不太好',
+                '你们这有停车位吗',
+                '绝育大概多少钱'
+            ],
+            placeholder: '像跟护士聊天一样说就行，比如：三岁英短，这两天老挠耳朵',
+            tip: '结论仅供参考，以医生面诊为准 · 本地版由 Dify 工作流生成',
+            applyLabel: '按建议新建预约',
+            // 抽屉用它记住"这段对话在聊哪个科"，后面几轮只说"帮您约"也能填对类型
+            detectType: detectServiceType,
+            onApply: function (answer, bubble, bookedType) {
+                // 优先用按钮上记着的科室，其次再从这条回答里找
+                const type = bookedType || detectServiceType(answer);
+                if (!type) {
+                    App.toast('没听出要挂哪个科，请直接说一句"挂内科"，或手动选服务类型', 'warning');
+                    return;
+                }
+                if (!document.getElementById('petId').value) {
+                    App.toast('请先在「宠物管理」中添加宠物', 'warning');
+                    return;
+                }
+                triageChat.close();
+                openAdd();
+                document.getElementById('serviceType').value = type;
+                App.toast('已按建议选中「' + type + '」', 'success');
+            }
+        });
+
+        document.getElementById('triageBtn').addEventListener('click', function () {
+            triageChat.open();
+        });
+
+        loadOptions();
+        load();
+    </script>
+</body>
+</html>

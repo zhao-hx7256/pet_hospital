@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>安心宠物医院 · 智慧诊疗系统（在线演示）</title>
+<style>
+    :root {
+        --teal: #0F766E;
+        --teal-dark: #0B4F4A;
+        --teal-deep: #083F3B;
+        --mint: #7FD8C9;
+        --text: #123445;
+        --muted: #6B7F7C;
+        --line: #E3EBE9;
+        --bg: #F4F7F6;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+        font-family: 'Microsoft YaHei', 'PingFang SC', -apple-system, sans-serif;
+        background: var(--bg); color: var(--text); line-height: 1.7;
+        -webkit-font-smoothing: antialiased;
+    }
+    .wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+
+    /* 顶栏 */
+    .bar { background: var(--teal-deep); color: #fff; }
+    .bar .wrap { display: flex; align-items: center; justify-content: space-between; height: 56px; }
+    .brand { font-size: 15px; font-weight: 600; letter-spacing: .3px; }
+    .brand em { font-style: normal; color: var(--mint); font-weight: 400; margin-left: 8px; font-size: 13px; }
+    .bar a { color: #BFE9E1; text-decoration: none; font-size: 13px; }
+    .bar a:hover { color: #fff; }
+
+    /* 主视觉 */
+    .hero { background: linear-gradient(160deg, #0B4F4A 0%, #0F766E 60%, #12867C 100%); color: #fff; padding: 56px 0 64px; }
+    .hero h1 { font-size: 30px; line-height: 1.35; font-weight: 700; letter-spacing: .5px; }
+    .hero h1 span { color: var(--mint); }
+    .hero p.lead { margin-top: 14px; font-size: 15px; color: #CBE9E3; max-width: 720px; }
+    .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin-top: 34px; }
+    .metric { border-left: 2px solid rgba(127, 216, 201, .5); padding-left: 14px; }
+    .metric b { display: block; font-size: 22px; font-weight: 700; color: #fff; }
+    .metric span { font-size: 12px; color: #A9D6CE; }
+
+    /* 入口 */
+    .section-title { margin: 44px 0 6px; font-size: 18px; font-weight: 700; }
+    .section-sub { color: var(--muted); font-size: 13px; margin-bottom: 20px; }
+    .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+    .card {
+        background: #fff; border: 1px solid var(--line); border-radius: 12px;
+        padding: 22px 20px 18px; display: flex; flex-direction: column;
+        transition: transform .16s ease, box-shadow .16s ease;
+    }
+    .card:hover { transform: translateY(-3px); box-shadow: 0 10px 28px rgba(18, 52, 69, .09); }
+    .card .icon { font-size: 22px; }
+    .card h3 { font-size: 16px; margin: 10px 0 6px; }
+    .card p { font-size: 13px; color: var(--muted); flex: 1; }
+    .card .hint {
+        margin-top: 12px; font-size: 12px; color: #4C6B67;
+        background: #F1F7F5; border-radius: 7px; padding: 8px 10px; line-height: 1.8;
+    }
+    .card .hint code { background: #fff; border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; font-size: 12px; }
+    .go {
+        margin-top: 14px; display: inline-block; text-align: center; text-decoration: none;
+        background: var(--teal); color: #fff; font-size: 14px; font-weight: 600;
+        padding: 10px 14px; border-radius: 8px;
+    }
+    .go:hover { background: #0B5C56; }
+
+    /* 说明 */
+    .notes { margin-top: 40px; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 22px 24px; }
+    .notes h2 { font-size: 15px; margin-bottom: 12px; }
+    .notes ul { list-style: none; }
+    .notes li { font-size: 13px; color: #3B5A57; padding-left: 16px; position: relative; margin-bottom: 8px; }
+    .notes li::before { content: ''; position: absolute; left: 0; top: 9px; width: 6px; height: 6px; border-radius: 50%; background: var(--mint); }
+    .notes b { color: var(--text); }
+    .two { display: grid; grid-template-columns: 1.15fr .85fr; gap: 20px; margin-top: 20px; }
+    .flow { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 22px 24px; }
+    .flow h2 { font-size: 15px; margin-bottom: 12px; }
+    .flow ol { margin-left: 18px; font-size: 13px; color: #3B5A57; }
+    .flow li { margin-bottom: 6px; }
+    .flow code { background: #F1F7F5; border-radius: 4px; padding: 1px 5px; font-size: 12px; }
+
+    footer { margin: 44px 0 40px; padding-top: 18px; border-top: 1px solid var(--line); font-size: 12px; color: #8A9C99; }
+    footer b { color: #5C7571; }
+
+    @media (max-width: 860px) {
+        .metrics { grid-template-columns: repeat(2, 1fr); gap: 14px; }
+        .cards, .two { grid-template-columns: 1fr; }
+        .hero h1 { font-size: 23px; }
+        .hero { padding: 40px 0 44px; }
+    }
+</style>
+</head>
+<body>
+
+<div class="bar">
+    <div class="wrap">
+        <div class="brand">安心宠物医院 · 智慧诊疗系统<em>在线演示</em></div>
+        <a href="portfolio.html">设计与复盘（12 章）→</a>
+    </div>
+</div>
+
+<div class="hero">
+    <div class="wrap">
+        <h1>把微信里一句「我家猫吐了」，<br><span>变成一条分诊建议和一张预约单。</span></h1>
+        <p class="lead">
+            面向单体宠物医院的轻量系统：分诊 → 挂号 → 就诊 → 收费 → 复诊 一条链路闭合，
+            并在入口处放了一个会问诊的 AI 分诊台。下面三个入口都是真实界面，可直接点。
+        </p>
+        <div class="metrics">
+            <div class="metric"><b>52</b><span>REST 接口</span></div>
+            <div class="metric"><b>219</b><span>自动化测试</span></div>
+            <div class="metric"><b>30/30</b><span>导诊评测通过</span></div>
+            <div class="metric"><b>0.2s</b><span>急症判断（不调模型）</span></div>
+        </div>
+    </div>
+</div>
+
+<div class="wrap">
+    <h2 class="section-title">选一个入口开始</h2>
+    <div class="section-sub">三个入口共用一套数据与 AI 能力，建议按 ① → ② → ③ 的顺序看。</div>
+
+    <div class="cards">
+        <div class="card">
+            <div class="icon">🩺</div>
+            <h3>① 员工后台</h3>
+            <p>控制台、预约、就诊、收费、药品库存、叫号工作台、经营问答。不同角色登录后菜单不同。</p>
+            <div class="hint">账号已预填：<code>admin</code> / <code>123456</code><br>其它角色：doctor1 / front1 / pharm1</div>
+            <a class="go" href="staff.html">进入后台 →</a>
+        </div>
+
+        <div class="card">
+            <div class="icon">🐾</div>
+            <h3>② 宠物主人端</h3>
+            <p>看宠物档案、预约、就诊记录与账单，右下角是智能导诊。试试问「我家猫吐了」。</p>
+            <div class="hint">手机号：<code>13801234567</code><br>验证码：<code>123456</code>（演示固定码）</div>
+            <a class="go" href="_enter.html?role=owner&amp;to=portal.html">进入主人端 →</a>
+        </div>
+
+        <div class="card">
+            <div class="icon">📺</div>
+            <h3>③ 叫号大屏</h3>
+            <p>免登录，候诊区墙面屏幕。只显示号票与诊室，不显示姓名与手机号。</p>
+            <div class="hint">适配 1080p / 4K<br>4 / 6 / 8 / 10 路同时叫号不溢出</div>
+            <a class="go" href="display.html">打开大屏 →</a>
+        </div>
+    </div>
+
+    <div class="notes" id="notes">
+        <h2>关于这个演示，需要说明四件事</h2>
+        <ul>
+            <li><b>数据是真的，不是编的。</b>页面里的 60 位主人、200 只宠物、770 条就诊、835 条预约，都来自本地真实运行的 MySQL，由脚本抓成快照后在这里回放。</li>
+            <li><b>AI 是真的在跑，不是录播。</b>发布环境只给静态文件，装不下 Dify，所以导诊逻辑改由浏览器直接调云服务的大模型：急症正则、意图路由、槽位合并、结论解析、合规拦截仍然是代码，只有「抽槽位」和「说人话」两步交给模型——这和本地 Dify 工作流的分工一致。每条回答上方会标三种来源之一：<span class="tag-live">实时推理</span>（模型现场生成）、<span class="tag-rule">规则拦截</span>（急症或转人工，不调模型）、<span class="tag-replay">实录回放</span>（额度用完或网络不通时降级成存档对话，不会白屏）。</li>
+            <li><b>写操作只在当前页面生效。</b>新建预约、收款这类操作会正常刷新界面，但刷新浏览器即还原——这里没有数据库。</li>
+            <li><b>快照抓取于 11 月底。</b>所以控制台的"本月收入"显示为 0（现在是 12 月初，本月还没有账单），12 个月收入图的最后一根柱子也偏短。这不是故障。</li>
+        </ul>
+    </div>
+
+    <div class="two">
+        <div class="flow">
+            <h2>AI 导诊是怎么分工的</h2>
+            <ol>
+                <li><b>急症硬拦截</b>：9 组正则（尿闭 / 抽搐 / 中毒 / 呼吸困难 / 外伤 / 难产…）命中即返回固定话术，<b>不调用模型</b>，实测 0.2–0.6 秒。</li>
+                <li><b>意图路由</b>：症状 / 院内咨询 / 转人工。规则能判的不花模型调用，判不准才走分类。</li>
+                <li><b>槽位状态机</b>：把自由文本抽成 7 个字段，存进会话变量，最多追问 4 轮。</li>
+                <li><b>分诊结论</b>：先输出 <code>URGENCY / SERVICE / RISK</code> 三行字段，再由代码解析。</li>
+                <li><b>合规拦截</b>：出口删掉承诺话术、替换剂量表述，追加"以到院医生评估为准"。</li>
+            </ol>
+        </div>
+        <div class="flow">
+            <h2>试这几个问题</h2>
+            <ol>
+                <li>「我家猫蹲猫砂盆好久，一点尿都尿不出来」→ 急症拦截</li>
+                <li>「我家猫吐了」→ 先追问，不给科室</li>
+                <li>「三岁英短，吐黄水三次，今天早上开始，一直趴着不吃」→ 直接给结论</li>
+                <li>「绝育手术大概多少钱」→ 院内咨询，不误判成病情</li>
+                <li>「我要投诉上次的收费」→ 转人工</li>
+            </ol>
+        </div>
+    </div>
+
+    <div class="notes" style="margin-top:20px;display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap">
+        <div style="max-width:640px">
+            <h2 style="margin-bottom:6px">想看设计过程，而不是界面？</h2>
+            <p style="font-size:13px;color:#3B5A57;margin:0;line-height:1.8">
+                12 章作品集：问题定义、市场判断、系统设计、AI 设计、成本模型、评测体系、指标体系、工程质量、复盘。
+                里面有工作流结构、真实截图、评测口径和成本实测。
+            </p>
+        </div>
+        <a class="go" href="portfolio.html" style="margin:0;white-space:nowrap">打开作品集 →</a>
+    </div>
+
+    <footer>
+        <b>技术栈</b>：Node.js / Express 5 · MySQL 8 · 原生 HTML+CSS+JS · Dify 1.18 工作流（21 节点）<br>
+        <b>说明</b>：完整系统需本地运行 MySQL 与 Dify，本页只是界面与数据的在线快照。
+    </footer>
+</div>
+
+</body>
+</html>

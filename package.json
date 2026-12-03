@@ -1,0 +1,37 @@
+{
+  "name": "pet-hospital-vscode",
+  "version": "1.1.0",
+  "description": "宠物医院管理系统（Express + MySQL + 原生前端）",
+  "main": "app.js",
+  "scripts": {
+    "start": "node app.js",
+    "dev": "nodemon app.js",
+    "test": "node tests/smoke.test.js",
+    "test:ui": "node tests/ui.test.js",
+    "test:ai": "node tests/ai-check.js",
+    "test:triage": "node tests/triage-chat.js",
+    "test:portal": "node tests/portal-queue.js",
+    "test:portal-ui": "node tests/portal-ui.js",
+    "eval:triage": "python scripts/eval_triage.py",
+    "test:paging": "node tests/paging.js",
+    "seed:demo": "node scripts/gen_seed_v2.js",
+    "cost": "node scripts/cost_probe.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "cors": "^2.8.6",
+    "docx": "^9.6.1",
+    "dotenv": "^18.0.10",
+    "express": "^5.2.1",
+    "jsonwebtoken": "^9.0.3",
+    "mysql2": "^3.22.3"
+  },
+  "devDependencies": {
+    "jsdom": "^31.0.1",
+    "nodemon": "^3.1.14"
+  }
+}

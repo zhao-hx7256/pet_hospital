@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <script src="js/cloud-config.js"></script>
+  <script src="js/sdk/workbuddy-cloud.js"></script>
+  <script src="js/cloud.js"></script>
+  <script src="js/kb.js"></script>
+  <script src="js/triage.js"></script>
+  <script src="fixtures.js"></script>
+  <script src="js/demo-api.js"></script>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>候诊叫号大屏 - 安心宠物医院</title>
+    <style>
+        :root {
+            --bg: #0b1a24;
+            --panel: #123445;
+            --accent: #29c0a8;
+            --warn: #ffb020;
+            --text: #eaf6f9;
+            --muted: #7ea3b3;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background: radial-gradient(circle at 20% 0%, #14465c 0%, var(--bg) 55%);
+            color: var(--text);
+            font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+            height: 100vh;   /* 固定高度，让 .stage 的 flex 真正均分，6 路叫号不会把 footer 顶出屏幕 */
+            padding: 28px 40px 36px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        header {
+            display: flex; align-items: center; justify-content: space-between;
+            padding-bottom: 18px; border-bottom: 1px solid rgba(255,255,255,.09);
+        }
+        .brand { display: flex; align-items: baseline; gap: 14px; }
+        .brand h1 { font-size: 30px; letter-spacing: 2px; font-weight: 600; }
+        .brand .sub { color: var(--muted); font-size: 15px; letter-spacing: 1px; }
+        .clock { text-align: right; }
+        .clock .t { font-size: 44px; font-weight: 300; letter-spacing: 3px; font-variant-numeric: tabular-nums; line-height: 1; }
+        .clock .d { color: var(--muted); font-size: 14px; margin-top: 6px; letter-spacing: 1px; }
+
+        .stage { flex: 1; display: flex; gap: 26px; padding-top: 26px; min-height: 0; }
+
+        /* 左侧：正在就诊 */
+        .calling-wrap { flex: 1.45; display: flex; flex-direction: column; gap: 16px; min-height: 0; }
+        .sec-title { font-size: 17px; color: var(--muted); letter-spacing: 3px; }
+
+        .calling-list { flex: 1; display: flex; flex-direction: column; gap: 13px; min-height: 0; }
+        .calling {
+            flex: 1; min-height: 0; overflow: hidden;
+            background: linear-gradient(135deg, #17657a 0%, #123445 70%);
+            border: 1px solid rgba(41,192,168,.35); border-radius: 16px;
+            padding: 16px 28px; display: flex; align-items: center; gap: 34px;
+            box-shadow: 0 10px 30px rgba(0,0,0,.28);
+            /* 行高由 flex 均分，字号按容器高度算：6 路、8 路都不会撑破 */
+            container-type: size;
+            animation: pop .5s ease;
+        }
+        @keyframes pop { from { opacity: 0; transform: translateY(10px) scale(.985); } to { opacity: 1; transform: none; } }
+        .calling .no {
+            font-size: min(92px, 58cqh); font-weight: 700; color: #fff; letter-spacing: 4px;
+            font-variant-numeric: tabular-nums; line-height: 1;
+            text-shadow: 0 0 26px rgba(41,192,168,.55);
+        }
+        .calling .meta { display: flex; flex-direction: column; gap: min(10px, 6cqh); }
+        .calling .room {
+            display: inline-block; background: var(--accent); color: #04222a;
+            font-size: min(32px, 24cqh); font-weight: 700; padding: .18em .7em; border-radius: 10px; letter-spacing: 2px;
+        }
+        .calling .who { font-size: min(20px, 15cqh); color: #cfe9ef; }
+        .calling .who b { color: #fff; font-weight: 600; }
+
+        .idle {
+            flex: 1; display: flex; align-items: center; justify-content: center;
+            color: var(--muted); font-size: 24px; letter-spacing: 3px;
+            border: 1px dashed rgba(255,255,255,.12); border-radius: 16px;
+        }
+
+        /* 右侧：等待信息 */
+        .side { flex: 1; display: flex; flex-direction: column; gap: 16px; min-height: 0; }
+        /* 右侧四块均分高度，窗口矮时也不会把最后一块挤到屏幕外 */
+        .side > .card { flex: 1 1 0; min-height: 0; overflow: hidden; }
+        .card {
+            background: rgba(18,52,69,.72); border: 1px solid rgba(255,255,255,.08);
+            border-radius: 16px; padding: 22px 26px;
+        }
+        .card .k { color: var(--muted); font-size: 15px; letter-spacing: 2px; }
+        .card .v { font-size: 52px; font-weight: 300; margin-top: 8px; font-variant-numeric: tabular-nums; }
+        .card .v small { font-size: 20px; color: var(--muted); margin-left: 8px; letter-spacing: 1px; }
+        .card.warn .v { color: var(--warn); }
+
+        .card.col { display: flex; flex-direction: column; }
+        .next-list { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 14px; }
+        .next-no {
+            background: rgba(41,192,168,.14); border: 1px solid rgba(41,192,168,.4);
+            color: #bff3e9; border-radius: 10px; padding: 8px 18px;
+            font-size: 26px; font-weight: 600; letter-spacing: 2px; font-variant-numeric: tabular-nums;
+        }
+        .next-empty { color: var(--muted); font-size: 16px; margin-top: 14px; }
+
+        footer {
+            padding-top: 16px; border-top: 1px solid rgba(255,255,255,.08);
+            display: flex; justify-content: space-between; color: var(--muted);
+            font-size: 14px; letter-spacing: 1px;
+        }
+        .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); margin-right: 8px; vertical-align: middle; }
+        .dot.off { background: #d9534f; }
+
+        /* 窗口偏矮（笔记本浏览器、非标准大屏）时整体收一档，保证四块都完整 */
+        @media (max-height: 880px) {
+            body { padding: 18px 28px 22px; }
+            .stage { gap: 18px; padding-top: 14px; }
+            .side { gap: 10px; }
+            .card { padding: 12px 18px; }
+            .card .k { font-size: 12px; letter-spacing: 1px; }
+            .card .v { font-size: 34px; margin-top: 2px; }
+            .card .v small { font-size: 14px; }
+            .next-list { margin-top: 8px; gap: 8px; }
+            .next-no { font-size: 20px; padding: 5px 12px; }
+            .calling-list { gap: 9px; }
+            .calling { padding: 10px 20px; }
+        }
+
+        @media (max-width: 1000px) {
+            /* 窄屏上下堆叠，高度交还内容并允许滚动 */
+            body { height: auto; min-height: 100vh; overflow: auto; }
+            .stage { flex-direction: column; }
+            .calling .no { font-size: 64px; }
+            .card .v { font-size: 38px; }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="brand">
+            <h1>安心宠物医院</h1>
+            <span class="sub">候诊叫号 · 请留意屏幕与广播</span>
+        </div>
+        <div class="clock">
+            <div class="t" id="clock">--:--</div>
+            <div class="d" id="date"></div>
+        </div>
+    </header>
+
+    <div class="stage">
+        <div class="calling-wrap">
+            <div class="sec-title">正在就诊</div>
+            <div class="calling-list" id="callingList">
+                <div class="idle">暂无叫号</div>
+            </div>
+        </div>
+
+        <div class="side">
+            <div class="card warn">
+                <div class="k">等待就诊</div>
+                <div class="v"><span id="waitingTotal">0</span><small>位</small></div>
+            </div>
+            <div class="card">
+                <div class="k">预计等待</div>
+                <div class="v"><span id="eta">0</span><small>分钟</small></div>
+            </div>
+            <div class="card col" style="flex:1">
+                <div class="k">下一位</div>
+                <div class="next-list" id="nextList">
+                    <div class="next-empty">暂无排队</div>
+                </div>
+                <div class="next-empty" style="margin-top:auto">请留意屏幕与广播，过号请到前台重新取号</div>
+            </div>
+            <div class="card">
+                <div class="k">今日已接诊</div>
+                <div class="v"><span id="finishedTotal">0</span><small>位</small></div>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <span><span class="dot" id="connDot"></span><span id="connText">正在连接…</span></span>
+        <span id="footTip">过号请到前台重新取号 · 数据每 5 秒刷新</span>
+    </footer>
+
+    <script>
+    (function () {
+        var lastKey = '';          // 用来判断"叫号有没有换人"，换了才播报
+        var failCount = 0;
+
+        function pad(n) { return String(n).padStart(2, '0'); }
+
+        function tickClock() {
+            var d = new Date();
+            document.getElementById('clock').textContent = pad(d.getHours()) + ':' + pad(d.getMinutes());
+            document.getElementById('date').textContent =
+                d.getFullYear() + ' 年 ' + (d.getMonth() + 1) + ' 月 ' + d.getDate() + ' 日 · ' +
+                ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][d.getDay()];
+        }
+        tickClock();
+        setInterval(tickClock, 1000 * 20);
+
+        function esc(v) {
+            return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
+                return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+            });
+        }
+
+        function setConn(ok, text) {
+            var dot = document.getElementById('connDot');
+            dot.className = 'dot' + (ok ? '' : ' off');
+            document.getElementById('connText').textContent = text;
+        }
+
+        function render(d) {
+            var list = d.calling || [];
+            var box = document.getElementById('callingList');
+
+            if (!list.length) {
+                box.innerHTML = '<div class="idle">暂无叫号</div>';
+            } else {
+                box.innerHTML = list.map(function (c) {
+                    return '<div class="calling">'
+                        + '<div class="no">' + esc(c.ticketNo) + '</div>'
+                        + '<div class="meta">'
+                            + '<span class="room">' + esc(c.room || '候诊区') + '</span>'
+                            + '<span class="who"><b>' + esc(c.petName) + '</b>'
+                            + (c.doctor ? ' · ' + esc(c.doctor) + ' 医生' : '') + '</span>'
+                        + '</div>'
+                    + '</div>';
+                }).join('');
+            }
+
+            document.getElementById('waitingTotal').textContent = d.waitingTotal || 0;
+            document.getElementById('eta').textContent = d.eta || 0;
+            document.getElementById('finishedTotal').textContent = d.finishedToday || 0;
+
+            var nextBox = document.getElementById('nextList');
+            nextBox.innerHTML = (d.next && d.next.length)
+                ? d.next.map(function (no) { return '<span class="next-no">' + esc(no) + '</span>'; }).join('')
+                : '<div class="next-empty">暂无排队</div>';
+
+            // 叫号变化时给浏览器标题闪一下，方便投屏时留意
+            var key = list.map(function (c) { return c.ticketNo; }).join(',');
+            if (key && key !== lastKey) {
+                document.title = '请 ' + list[0].ticketNo + ' 就诊 - 安心宠物医院';
+            } else if (!key) {
+                document.title = '候诊叫号大屏 - 安心宠物医院';
+            }
+            lastKey = key;
+        }
+
+        async function load() {
+            try {
+                var r = await fetch('/api/queue/display', { cache: 'no-store' });
+                if (!r.ok) throw new Error('HTTP ' + r.status);
+                var d = await r.json();
+                render(d);
+                failCount = 0;
+                setConn(true, '已连接 · ' + (d.time || '') + ' 更新');
+            } catch (e) {
+                failCount++;
+                setConn(false, '连接中断（第 ' + failCount + ' 次），正在重试…');
+            }
+        }
+
+        load();
+        setInterval(load, 5000);
+    })();
+    </script>
+</body>
+</html>

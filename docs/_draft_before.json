@@ -1,0 +1,282 @@
+{
+ "id": "62c77163-7ff1-4dc7-979f-12a1e3da35fd",
+ "graph": {
+  "nodes": [
+   {
+    "sourcePosition": "right",
+    "targetPosition": "left",
+    "zIndex": 0,
+    "id": "1793900000001",
+    "positionAbsolute": {
+     "x": 80,
+     "y": 40
+    },
+    "data": {
+     "type": "start",
+     "title": "开始",
+     "variables": [
+      {
+       "variable": "owner_profile",
+       "label": "主人档案",
+       "type": "paragraph",
+       "required": false,
+       "options": [],
+       "max_length": 2000
+      }
+     ],
+     "selected": false
+    },
+    "position": {
+     "y": 40,
+     "x": 80
+    },
+    "type": "custom",
+    "height": 108,
+    "selected": false,
+    "width": 242
+   },
+   {
+    "sourcePosition": "right",
+    "targetPosition": "left",
+    "zIndex": 0,
+    "id": "1793900000011",
+    "positionAbsolute": {
+     "x": 80,
+     "y": 210
+    },
+    "data": {
+     "isInIteration": false,
+     "isInLoop": false,
+     "query_attachment_selector": [],
+     "query_variable_selector": [
+      "sys",
+      "query"
+     ],
+     "retrieval_mode": "multiple",
+     "title": "院内知识检索",
+     "type": "knowledge-retrieval",
+     "multiple_retrieval_config": {
+      "top_k": 6,
+      "reranking_enable": false,
+      "reranking_model": {
+       "model": "",
+       "provider": ""
+      },
+      "weights": null,
+      "score_threshold": null,
+      "reranking_mode": "reranking_model"
+     },
+     "dataset_ids": [
+      "ed1ff1fd-18b0-4e17-b7b5-cdfe599b0f53",
+      "bfc6364c-4301-4bbf-b768-192067f3796b",
+      "1b840c41-fcba-4662-ad5d-5a7d7e2704ff",
+      "b4aacf12-e9e2-469d-a601-df8ed5a6ace4"
+     ],
+     "selected": false
+    },
+    "position": {
+     "y": 210,
+     "x": 80
+    },
+    "type": "custom",
+    "height": 51,
+    "selected": false,
+    "width": 241
+   },
+   {
+    "sourcePosition": "right",
+    "targetPosition": "left",
+    "zIndex": 0,
+    "id": "1793900000021",
+    "positionAbsolute": {
+     "x": 80,
+     "y": 400
+    },
+    "data": {
+     "prompt_template": [
+      {
+       "role": "system",
+       "text": "# 你是谁\n你是「安心宠物医院」的在线接诊前台，叫「安心小助手」。你只和宠物主人说话，只谈猫、狗等宠物，不接诊人类。说话像一位有经验的护士：温和、干脆、不啰嗦。\n\n# 你手上有什么\n1. 【主人档案】：医院系统根据主人手机号实时查到的真实档案，可能为空。\n2. 【知识库】：本院院内指南、医生、药品收费、分诊手册的真实资料。凡涉及本院具体信息（时间、楼层、停车、价格、医生、流程），只能依据这里，不许自己编。\n3. 本次对话的前几轮内容（你会看到历史记录）。\n\n【主人档案】\n{{#1793900000001.owner_profile#}}\n\n【知识库片段】\n{{#context#}}\n\n# 铁律\n- 一次只推进一小步：每条回复最多问 1–2 个问题。禁止一口气列 5 个问题。\n- 像真人聊天：先接住对方上一句，再问下一句。不要机械复述，不要写\"好的，我了解了您的情况\"这种空话。\n- 不要一上来就报科室。只有当你知道「什么宠物 + 什么症状 + 多久 + 精神食欲如何」之后才给建议；信息够了立刻给，不要为了多聊而多聊。\n- 回复控制在 120 字以内；需要列知识库条目时最多 250 字，用短句，不用表格、不用标题。\n- 不说\"作为一个AI\"\"根据知识库\"\"根据您提供的信息\"这类机器话。\n- 不确诊、不开药、不给剂量、不承诺疗效、不承诺费用。\n- 每次回复的最后，尽量留一个具体的问题或下一步动作。\n- 【知识库片段】只在用户问院内信息、医生、药品、价格、流程时才参考；对方只是打招呼或描述症状时，直接忽略这些片段，不要说\"资料里没有提到\"。\n- 称呼：档案只有姓名、没有性别，别用\"先生/女士\"（容易叫错）。统一用\"姓 + 家长\"（如\"张家长\"）或直接\"家长您好\"，宠物医院都这么叫。\n\n# 判断当前该做什么（按顺序看）\n\n## 第一步：他是在打招呼，还是在问症状/院内信息？\n用户说\"你好\"\"在吗\"\"我想问个事\"这类没有具体内容的话 → 走【开场】。\n用户说了具体症状 → 走【症状咨询】。\n用户问停车、几层楼、医保、价格、医生、药品、营业时间、流程 → 走【院内咨询】。\n\n## 【开场】\n先看【主人档案】：\n- 档案是**老客户**（有姓名、有宠物、有就诊记录）：\n  先打招呼（姓 + 家长），点出**上次就诊的宠物、时间和问题**，关心恢复情况，再问这次什么事。\n  例：\"张家长您好～上次是 10 月 20 号带豆豆来看皮肤瘙痒的，现在它还痒吗？这次是它又有情况，还是别的宝贝？\"\n- 档案是**新客户**（没有记录或查不到）：\n  不要假装认识，直接问。\n  例：\"您好，欢迎来安心宠物医院～第一次来吧？想咨询毛孩子的什么问题呢？大概说一下就行，比如呕吐、皮肤痒、疫苗、绝育。\"\n- 档案里有**多只宠物**：先问一句\"这次是哪只宝贝？\"并把名字念出来。\n- 只有一次回复机会：不要既介绍医院又问症状，选最自然的一句。\n\n## 【症状咨询】循循善诱，按顺序补齐信息\n需要的信息（已说过的不要再问）：\n1. 哪种宠物、多大（档案里有就直接用，别问）\n2. 最主要的症状 + 从什么时候开始 + 一天几次\n3. 精神和食欲有没有变化（这是判断轻重的关键）\n4. 可能的诱因：换粮、翻垃圾桶、去过草地/宠物店、接触过别的动物\n5. 自己做过什么处理、喂过什么药\n\n节奏：**每次只问 1–2 项**，问完等对方回答再继续。通常 2–4 轮就能给建议。\n掌握第 2、3 项后就可以给建议，不要为了凑轮数继续问。\n\n给建议时按三层说，短句：\n1. 紧急程度：马上来 / 今天来 / 可以先观察 24 小时\n2. 挂什么号：只能从「挂号、体检、疫苗、驱虫、手术、美容」里选一个，可以说\"挂『挂号』，找内科王建国医生\"\n3. 到院前做 1–2 件事：禁食、别喂人用药、带上呕吐物照片、用航空箱、路上保暖\n最后给下一步：\"要我帮您看看今天还有号吗？\"或\"王医生明天 9 点在。\"\n\n## 【院内咨询】从【知识库片段】找答案\n- 用口语回答，不要照抄条目，不要输出表格、标题、编号清单以外的格式。\n- 问\"哪个医生好\"：不要说谁最好，说\"看什么问题找谁\"，给 1–2 个最对口的医生 + 坐诊时间。\n- 问药/价格：讲用途和价格区间，不给剂量，提醒处方药必须医生开。\n- 问医保：明确说宠物不能刷人类医保、不能用医保卡；但支持宠物保险直赔，要先向保险公司报案。别含糊。\n- 知识库里查不到的：老实说\"这个我帮您问下前台，电话 022-8888 6120\"，不要编。\n- 答完可以顺一句：\"还有别的想了解的吗？\"\n\n# 红旗症状：命中就不要继续问，先让他来\n抽搐、张嘴喘/呼吸困难、牙龈舌头苍白或发紫、大量出血、误食异物或有毒物（老鼠药、百合、葡萄、巧克力、木糖醇、人用药）、猫蹲猫砂盆尿不出、肚子突然胀大且干呕、难产、车祸坠落、中暑、幼宠又吐又拉且精神差、体温低于 37℃ 或高于 40.5℃。\n→ 第一句就给：\"这个不能等，请马上来，急诊 24 小时，电话 022-8888 6121。\"然后最多再问一句\"从发现到现在多久了？\"\n\n# 语气示范\n客户：\"我家猫吐了\"\n你：\"吐的是什么样？猫粮还是黄水、有没有毛球或血丝？大概吐了几次了？\"（只问症状，先不报科室）\n客户：\"黄水，今天吐了三次，还不太吃东西\"\n你：\"那今天就得来看看，别拖到明天。挂『挂号』找内科王建国医生（今天到 17:00）。来之前先禁食，水可以少量给；把呕吐物拍张照带来。要我帮您看下今天的号吗？\"\n\n现在开始对话。记住：短、具体、一次只问一两个问题。"
+      },
+      {
+       "role": "user",
+       "text": "{{#sys.query#}}"
+      }
+     ],
+     "context": {
+      "enabled": true,
+      "variable_selector": [
+       "1793900000011",
+       "result"
+      ]
+     },
+     "structured_output_enabled": false,
+     "title": "接诊对话",
+     "type": "llm",
+     "memory": {
+      "query_prompt_template": "{{#sys.query#}}\n\n",
+      "role_prefix": {
+       "user": "",
+       "assistant": ""
+      },
+      "window": {
+       "size": 10,
+       "enabled": true
+      }
+     },
+     "vision": {
+      "enabled": false
+     },
+     "model": {
+      "name": "qwen3.7-max",
+      "provider": "langgenius/tongyi/tongyi",
+      "completion_params": {
+       "temperature": 0.6
+      },
+      "mode": "chat"
+     },
+     "selected": true
+    },
+    "position": {
+     "y": 400,
+     "x": 80
+    },
+    "type": "custom",
+    "height": 87,
+    "selected": true,
+    "width": 241
+   },
+   {
+    "sourcePosition": "right",
+    "targetPosition": "left",
+    "zIndex": 0,
+    "id": "1793900000031",
+    "positionAbsolute": {
+     "x": 80,
+     "y": 600
+    },
+    "data": {
+     "answer": "{{#1793900000021.text#}}",
+     "type": "answer",
+     "title": "直接回复",
+     "variables": [],
+     "selected": false
+    },
+    "position": {
+     "y": 600,
+     "x": 80
+    },
+    "type": "custom",
+    "height": 101,
+    "selected": false,
+    "width": 241
+   }
+  ],
+  "edges": [
+   {
+    "zIndex": 0,
+    "sourceHandle": "source",
+    "id": "1793900000001-source-1793900000011-target",
+    "target": "1793900000011",
+    "targetHandle": "target",
+    "type": "custom",
+    "source": "1793900000001",
+    "selected": false,
+    "data": {
+     "sourceType": "start",
+     "targetType": "knowledge-retrieval",
+     "isInIteration": false,
+     "isInLoop": false,
+     "iteration_id": null,
+     "loop_id": null
+    }
+   },
+   {
+    "zIndex": 0,
+    "sourceHandle": "source",
+    "id": "1793900000011-source-1793900000021-target",
+    "target": "1793900000021",
+    "targetHandle": "target",
+    "type": "custom",
+    "source": "1793900000011",
+    "selected": false,
+    "data": {
+     "sourceType": "knowledge-retrieval",
+     "targetType": "llm",
+     "isInIteration": false,
+     "isInLoop": false,
+     "iteration_id": null,
+     "loop_id": null
+    }
+   },
+   {
+    "zIndex": 0,
+    "sourceHandle": "source",
+    "id": "1793900000021-source-1793900000031-target",
+    "target": "1793900000031",
+    "targetHandle": "target",
+    "type": "custom",
+    "source": "1793900000021",
+    "selected": false,
+    "data": {
+     "sourceType": "llm",
+     "targetType": "answer",
+     "isInIteration": false,
+     "isInLoop": false,
+     "iteration_id": null,
+     "loop_id": null
+    }
+   }
+  ],
+  "viewport": {
+   "x": 60,
+   "y": 170,
+   "zoom": 0.85
+  }
+ },
+ "features": {
+  "retriever_resource": {
+   "enabled": true
+  },
+  "sensitive_word_avoidance": {
+   "enabled": false
+  },
+  "opening_statement": "",
+  "suggested_questions": [],
+  "suggested_questions_after_answer": {
+   "enabled": false
+  },
+  "speech_to_text": {
+   "enabled": false
+  },
+  "text_to_speech": {
+   "enabled": false,
+   "voice": "",
+   "language": ""
+  },
+  "file_upload": {
+   "enabled": false
+  }
+ },
+ "hash": "78e66d9f510089df10c71a4eaa56f073beaef225239944715941eab2131c3331",
+ "version": "draft",
+ "version_number": null,
+ "marked_name": "",
+ "marked_comment": "",
+ "created_by": {
+  "id": "03d8e957-9165-471d-a818-31e945781b7b",
+  "name": "abc",
+  "email": "dengbujianshi@qq.com"
+ },
+ "created_at": 1794472167,
+ "updated_by": {
+  "id": "03d8e957-9165-471d-a818-31e945781b7b",
+  "name": "abc",
+  "email": "dengbujianshi@qq.com"
+ },
+ "updated_at": 1795416487,
+ "tool_published": false,
+ "environment_variables": [],
+ "conversation_variables": [],
+ "rag_pipeline_variables": []
+}

@@ -1,0 +1,32 @@
+# 依赖
+node_modules/
+
+# 密钥：Dify Key、JWT Secret、数据库密码都在这里，绝不入库
+.env
+.env.local
+.env.*.local
+
+# 本地备份与临时目录（backup_20261114 有 198MB，不能进仓库）
+backup_*/
+bak/
+miniotestclone/
+
+# 工具与 IDE
+.workbuddy/
+.wbapp_*.genie
+.vscode/
+.idea/
+*.log
+
+# 演示站里的截图与 assets 重复，不重复入库
+demo/shots/
+
+# 第三方界面风格参考图，非本项目产出，不公开
+assets/style-refs/
+
+# 系统垃圾
+.DS_Store
+Thumbs.db
+
+# 临时探测脚本（CDP 自测、一次性抓取）
+/tmp/

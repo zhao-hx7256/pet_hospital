@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <script src="js/cloud-config.js"></script>
+  <script src="js/sdk/workbuddy-cloud.js"></script>
+  <script src="js/cloud.js"></script>
+  <script src="js/kb.js"></script>
+  <script src="js/triage.js"></script>
+  <script src="fixtures.js"></script>
+  <script src="js/demo-api.js"></script>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>收费管理 - 宠物医院管理系统</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .money-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-bottom: 22px; }
+        .money-card { background: #fff; border-radius: 10px; padding: 20px 22px; box-shadow: 0 2px 10px rgba(0, 0, 0, .08); }
+        .money-card h4 { font-size: 13px; color: #7f8c8d; font-weight: 500; margin-bottom: 8px; }
+        .money-card .v { font-size: 26px; font-weight: 700; color: #2c3e50; }
+        .money-card.income .v { color: #27ae60; }
+        .money-card.unpaid .v { color: #e67e22; }
+        .money-card .sub { font-size: 12px; color: #95a5a6; margin-top: 4px; }
+        .total-preview { font-size: 22px; font-weight: 700; color: #e74c3c; }
+        @media (max-width: 900px) { .money-cards { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🏥 宠物医院管理系统</h1>
+        <div class="user-info">
+            <span>👤 <span id="userName"></span></span>
+            <span class="logout">退出登录</span>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="sidebar" id="sidebar"></div>
+
+        <div class="main">
+            <div class="money-cards">
+                <div class="money-card income">
+                    <h4>本月收入（已收款）</h4>
+                    <div class="v" id="monthIncome">¥0.00</div>
+                    <div class="sub" id="monthIncomeSub">与上月对比 —</div>
+                </div>
+                <div class="money-card unpaid">
+                    <h4>待收款</h4>
+                    <div class="v" id="unpaidAmount">¥0.00</div>
+                    <div class="sub" id="unpaidSub">共 0 笔未支付账单</div>
+                </div>
+                <div class="money-card">
+                    <h4>今日收款</h4>
+                    <div class="v" id="todayIncome">¥0.00</div>
+                    <div class="sub">按实际收款时间统计</div>
+                </div>
+            </div>
+
+            <div class="toolbar">
+                <div class="toolbar-left">
+                    <button class="btn btn-primary" id="addBtn">➕ 创建账单</button>
+                </div>
+                <div class="toolbar-right">
+                    <select class="filter-select" id="statusFilter">
+                        <option value="">全部账单</option>
+                        <option value="未支付">未支付</option>
+                        <option value="已支付">已支付</option>
+                    </select>
+                    <select class="filter-select" id="monthFilter"></select>
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>关联就诊</th>
+                                <th>宠物 / 主人</th>
+                                <th>挂号费</th>
+                                <th>诊疗费</th>
+                                <th>药品费</th>
+                                <th>总金额</th>
+                                <th>状态</th>
+                                <th>开单/收款时间</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="billTable"></tbody>
+                    </table>
+                </div>
+                <div class="pager" id="pager"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="billModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modalTitle">创建账单</h3>
+                <span class="close-btn" data-close>&times;</span>
+            </div>
+            <input type="hidden" id="billId">
+            <div class="form-group">
+                <label for="recordId">关联就诊记录</label>
+                <select id="recordId"></select>
+                <div class="hint">选择后自动带出诊疗费；无就诊记录时也可以直接开一张独立账单</div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="regFee">挂号费</label>
+                    <input type="number" id="regFee" min="0" step="0.01" value="0">
+                </div>
+                <div class="form-group">
+                    <label for="treatFee">诊疗费</label>
+                    <input type="number" id="treatFee" min="0" step="0.01" value="0">
+                </div>
+                <div class="form-group">
+                    <label for="medFee">药品费</label>
+                    <input type="number" id="medFee" min="0" step="0.01" value="0">
+                </div>
+            </div>
+            <div style="text-align:right;margin:6px 0 14px">
+                总金额：<span class="total-preview" id="previewTotal">¥0.00</span>
+            </div>
+            <button class="btn btn-primary" id="saveBtn" style="width:100%">保 存</button>
+        </div>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script>
+        if (!App.initPage('bills')) throw new Error('未登录');
+
+        let allBills = [];
+        let page = 1;
+        let allRecords = [];
+
+        /* ---------- 顶部金额卡片（与控制台同源，保证两页一致） ---------- */
+        async function loadSummary() {
+            try {
+                const s = await App.api('/stats');
+                document.getElementById('monthIncome').textContent = App.money(s.monthIncome);
+                document.getElementById('unpaidAmount').textContent = App.money(s.unpaidAmount);
+                document.getElementById('unpaidSub').textContent = `共 ${s.unpaidCount} 笔未支付账单`;
+                document.getElementById('todayIncome').textContent = App.money(s.todayIncome);
+
+                const diff = s.monthIncome - s.lastMonthIncome;
+                document.getElementById('monthIncomeSub').textContent = diff === 0
+                    ? `与上月持平（${App.money(s.lastMonthIncome)}）`
+                    : (diff > 0 ? `↑ 比上月多 ${App.money(diff)}` : `↓ 比上月少 ${App.money(Math.abs(diff))}`);
+            } catch (err) {
+                App.toast('金额统计加载失败：' + err.message, 'error');
+            }
+        }
+
+        /* ---------- 表格 ---------- */
+        function render(data) {
+            const tbody = document.getElementById('billTable');
+            if (!data.length) { App.renderEmpty(tbody, 10, '没有符合条件的账单'); return; }
+            tbody.innerHTML = data.map(b => {
+                const paid = b.pay_status === '已支付';
+                const actions = paid
+                    ? '<span style="color:#b2bec3;font-size:12px">已结清</span>'
+                    : `<button class="btn-sm btn-success" data-pay="${b.id}" data-amt="${Number(b.total_amount)}">收款</button>
+                       <button class="btn-sm btn-warning" data-edit="${b.id}">改价</button>
+                       <button class="btn-sm btn-danger" data-del="${b.id}">作废</button>`;
+
+                const timeText = paid
+                    ? `开单 ${App.fmtDateTime(b.created_at)}<br><span style="font-size:12px;color:#27ae60">收款 ${App.fmtDateTime(b.paid_at)}</span>`
+                    : App.fmtDateTime(b.created_at);
+
+                return `<tr>
+                    <td>${b.id}</td>
+                    <td>${b.record_id ? '#' + b.record_id : '<span style="color:#b2bec3">独立账单</span>'}</td>
+                    <td>${App.escapeHtml(b.pet_name || '-')}<br>
+                        <span style="font-size:12px;color:#95a5a6">${App.escapeHtml(b.owner_name || '')}</span></td>
+                    <td>${App.money(b.registration_fee)}</td>
+                    <td>${App.money(b.treatment_fee)}</td>
+                    <td>${App.money(b.medicine_fee)}</td>
+                    <td class="${paid ? 'amount-paid' : 'amount'}">${App.money(b.total_amount)}</td>
+                    <td>${paid
+                        ? '<span class="badge badge-success">已支付</span>'
+                        : '<span class="badge badge-warning">未支付</span>'}</td>
+                    <td style="font-size:13px">${timeText}</td>
+                    <td class="actions">${actions}</td>
+                </tr>`;
+            }).join('');
+
+            tbody.querySelectorAll('[data-pay]').forEach(btn =>
+                btn.addEventListener('click', () => payBill(Number(btn.dataset.pay), Number(btn.dataset.amt))));
+            tbody.querySelectorAll('[data-edit]').forEach(btn =>
+                btn.addEventListener('click', () => openEdit(Number(btn.dataset.edit))));
+            tbody.querySelectorAll('[data-del]').forEach(btn =>
+                btn.addEventListener('click', () => voidBill(Number(btn.dataset.del))));
+        }
+
+        async function load() {
+            const params = new URLSearchParams({ page: String(page), pageSize: '20' });
+            const st = document.getElementById('statusFilter').value;
+            const month = document.getElementById('monthFilter').value;
+            if (st) params.set('pay_status', st);
+            if (month) params.set('month', month);
+
+            try {
+                const res = await App.api('/bills?' + params.toString());
+                allBills = res.rows;
+                render(res.rows);
+                App.renderPager(document.getElementById('pager'), res, p => { page = p; load(); });
+            } catch (err) {
+                App.toast('加载失败：' + err.message, 'error');
+            }
+            loadSummary();
+        }
+
+        /* ---------- 就诊记录下拉 ---------- */
+        async function loadRecords() {
+            try {
+                // 就诊记录接口已改成分页格式，这里要全量下拉选项
+                const res = await App.api('/records?pageSize=0');
+                allRecords = res.rows || res;
+                const sel = document.getElementById('recordId');
+                sel.innerHTML = '<option value="">不关联就诊记录</option>' +
+                    allRecords.map(r => {
+                        const fee = Number(r.total_fee) || 0;
+                        const billed = Number(r.bill_count) > 0 ? ' [已开单]' : '';
+                        return `<option value="${r.id}" data-fee="${fee}">
+                            #${r.id} ${App.escapeHtml(r.pet_name || '未知宠物')} / ${App.escapeHtml(r.owner_name || '')} - ${App.escapeHtml((r.diagnose || '').slice(0, 16))}（诊疗费 ${fee.toFixed(2)}）${billed}
+                        </option>`;
+                    }).join('');
+            } catch (err) {
+                App.toast('就诊记录加载失败：' + err.message, 'error');
+            }
+        }
+
+        /* ---------- 新增 / 编辑 ---------- */
+        function updatePreview() {
+            const v = ['regFee', 'treatFee', 'medFee'].reduce((sum, id) => {
+                const n = Number(document.getElementById(id).value);
+                return sum + (isFinite(n) && n > 0 ? n : 0);
+            }, 0);
+            document.getElementById('previewTotal').textContent = App.money(v);
+        }
+
+        function openAdd(prefill) {
+            document.getElementById('modalTitle').textContent = '创建账单';
+            document.getElementById('billId').value = '';
+            document.getElementById('recordId').disabled = false;
+            document.getElementById('recordId').value = '';
+            document.getElementById('regFee').value = '0';
+            document.getElementById('treatFee').value = '0';
+            document.getElementById('medFee').value = '0';
+
+            if (prefill && prefill.record_id) {
+                document.getElementById('recordId').value = prefill.record_id;
+                document.getElementById('treatFee').value = prefill.treatment_fee || '0';
+            }
+            updatePreview();
+            App.openModal('billModal');
+        }
+
+        function openEdit(id) {
+            const b = allBills.find(x => x.id === id);
+            if (!b) return;
+            if (b.pay_status === '已支付') { App.toast('已收款的账单不能改价', 'warning'); return; }
+            document.getElementById('modalTitle').textContent = `修改账单 #${id}`;
+            document.getElementById('billId').value = b.id;
+            document.getElementById('recordId').value = b.record_id || '';
+            document.getElementById('recordId').disabled = true;
+            document.getElementById('regFee').value = Number(b.registration_fee);
+            document.getElementById('treatFee').value = Number(b.treatment_fee);
+            document.getElementById('medFee').value = Number(b.medicine_fee);
+            updatePreview();
+            App.openModal('billModal');
+        }
+
+        async function save() {
+            const id = document.getElementById('billId').value;
+            const recordId = document.getElementById('recordId').value;
+            const body = {
+                registration_fee: document.getElementById('regFee').value || 0,
+                treatment_fee: document.getElementById('treatFee').value || 0,
+                medicine_fee: document.getElementById('medFee').value || 0
+            };
+            if (!id) body.record_id = recordId || null;
+
+            const btn = document.getElementById('saveBtn');
+            btn.disabled = true;
+            try {
+                const r = id
+                    ? await App.api('/bills/' + id, { method: 'PUT', body })
+                    : await App.api('/bills', { method: 'POST', body });
+                App.toast(r.msg || '保存成功', 'success');
+                App.closeModal('billModal');
+                await load();
+                await loadRecords();
+            } catch (err) {
+                App.toast(err.message, 'error');
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        /* ---------- 收款 / 作废 ---------- */
+        async function payBill(id, amount) {
+            if (!confirm(`确认收款 ¥${amount.toFixed(2)}？`)) return;
+            try {
+                const r = await App.api('/bills/' + id + '/pay', { method: 'PUT' });
+                App.toast(r.msg || '收款成功', 'success');
+                load();
+            } catch (err) {
+                App.toast(err.message, 'error');
+            }
+        }
+
+        async function voidBill(id) {
+            if (!confirm(`确定作废账单 #${id}？作废后不可恢复。`)) return;
+            try {
+                const r = await App.api('/bills/' + id, { method: 'DELETE' });
+                App.toast(r.msg || '已作废', 'success');
+                load();
+            } catch (err) {
+                App.toast(err.message, 'error');
+            }
+        }
+
+        /* ---------- 月份下拉 ---------- */
+        function buildMonthOptions() {
+            const sel = document.getElementById('monthFilter');
+            const now = new Date();
+            const opts = ['<option value="">全部月份</option>'];
+            for (let i = 0; i < 12; i++) {
+                const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+                const val = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+                opts.push(`<option value="${val}">${d.getFullYear()} 年 ${d.getMonth() + 1} 月</option>`);
+            }
+            sel.innerHTML = opts.join('');
+        }
+
+        /* ---------- 事件绑定 ---------- */
+        document.getElementById('addBtn').addEventListener('click', () => openAdd(null));
+        document.getElementById('saveBtn').addEventListener('click', save);
+        document.getElementById('statusFilter').addEventListener('change', () => { page = 1; load(); });
+        document.getElementById('monthFilter').addEventListener('change', () => { page = 1; load(); });
+        document.querySelectorAll('[data-close]').forEach(el =>
+            el.addEventListener('click', () => App.closeModal('billModal')));
+        ['regFee', 'treatFee', 'medFee'].forEach(id =>
+            document.getElementById(id).addEventListener('input', updatePreview));
+
+        document.getElementById('recordId').addEventListener('change', function () {
+            const opt = this.options[this.selectedIndex];
+            const fee = opt ? Number(opt.dataset.fee) : 0;
+            if (fee) document.getElementById('treatFee').value = fee;
+            updatePreview();
+        });
+
+        (async function init() {
+            buildMonthOptions();
+            await loadRecords();
+            await load();
+
+            // 从「就诊记录」页点「开账单」跳转过来时自动打开并填好
+            const q = new URLSearchParams(location.search);
+            if (q.get('record_id')) {
+                openAdd({
+                    record_id: q.get('record_id'),
+                    treatment_fee: q.get('treatment_fee')
+                });
+            }
+        })();
+    </script>
+</body>
+</html>

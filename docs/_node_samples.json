@@ -1,0 +1,549 @@
+{
+ "start": {
+  "type": "start",
+  "title": "用户输入",
+  "variables": [],
+  "selected": false
+ },
+ "code": {
+  "code": "# 导入正则表达式模块，用于字符串模式匹配\nimport re\n# 导入JSON模块，用于处理JSON数据\nimport json\n\n# 定义函数，用于从输入字符串中提取和解析JSON数据，返回字典\ndef main(input_string: str) -> dict:\n    # 使用正则表达式查找并提取被 ```json 和 ``` 包裹的内容\n    pattern_match = re.search(r'```json\\s*([\\s\\S]*?)\\s*```', input_string)\n    # 如果没有找到匹配的内容\n    if not pattern_match:\n        raise ValueError(\"输入字符串中未找到有效的 JSON 数据\")\n\n    # 提取匹配到的JSON字符串，并去除前后空白\n    json_content = pattern_match.group(1).strip()\n    # 尝试解析JSON字符串\n    try:\n        # 将提取的JSON字符串解析为Python字典\n        parsed_json = json.loads(json_content)\n    # 如果解析过程中发生JSON解码错误\n    except json.JSONDecodeError as err:\n        raise ValueError(f\"JSON 解析失败: {err}\")\n\n    # 返回一个包含解析结果的字典\n    return {\n        \"result\": parsed_json,\n    }\n",
+  "code_language": "python3",
+  "title": "代码执行",
+  "outputs": {
+   "result": {
+    "type": "array[object]",
+    "children": null
+   }
+  },
+  "type": "code",
+  "variables": [
+   {
+    "variable": "input_string",
+    "value_selector": [
+     "llm",
+     "text"
+    ],
+    "value_type": "string"
+   }
+  ],
+  "selected": false
+ },
+ "answer": {
+  "answer": "###格式转换中",
+  "type": "answer",
+  "title": "直接回复 2",
+  "variables": [],
+  "selected": false
+ },
+ "iteration": {
+  "start_node_id": "1793349393110start",
+  "type": "iteration",
+  "output_type": "array[object]",
+  "parallel_nums": 10,
+  "iterator_selector": [
+   "1793330050477",
+   "result"
+  ],
+  "width": 467,
+  "title": "迭代",
+  "flatten_output": true,
+  "is_parallel": false,
+  "height": 432,
+  "iterator_input_type": "array[object]",
+  "error_handle_mode": "remove-abnormal-output",
+  "output_selector": [
+   "1793349728234",
+   "json"
+  ],
+  "selected": false
+ },
+ "iteration-start": {
+  "isInIteration": true,
+  "desc": "",
+  "type": "iteration-start",
+  "title": "",
+  "selected": false
+ },
+ "tool": {
+  "isInIteration": true,
+  "isInLoop": false,
+  "tool_node_version": "2",
+  "tool_configurations": {
+   "format": {
+    "value": "json",
+    "type": "constant"
+   },
+   "config_options": {
+    "value": null,
+    "type": "mixed"
+   }
+  },
+  "provider_icon": "/console/api/workspaces/current/plugin/icon?tenant_id=6fd48521-4545-46cc-86ac-9ef71d6028cc&filename=65d2d7404efb4952bb715a35ae79ccce92e70b820fd6cdb74e9acc58a505f7cf.svg",
+  "provider_show_name": "Database",
+  "params": {
+   "query": "",
+   "db_uri": "",
+   "format": "",
+   "config_options": ""
+  },
+  "iteration_id": "1793349393110",
+  "provider_name": "hjlarry/database/database",
+  "tool_description": "此工具用于在已存在的数据库中执行 SQL 查询。",
+  "tool_name": "sql_execute",
+  "tool_parameters": {
+   "query": {
+    "value": "{{#1793349452719.sql#}}",
+    "type": "mixed"
+   },
+   "db_uri": {
+    "value": null,
+    "type": "mixed"
+   }
+  },
+  "is_team_authorization": true,
+  "plugin_unique_identifier": "hjlarry/database:0.0.6@534bc26cf5bc4ff6b5557457452287ccc71f00eef9378784c4f43ca49954ca2f",
+  "provider_type": "builtin",
+  "provider_id": "hjlarry/database/database",
+  "title": "SQL Execute",
+  "paramSchemas": [
+   {
+    "llm_description": "The SQL query string.",
+    "human_description": {
+     "ja_JP": "The SQL query string.",
+     "en_US": "The SQL query string.",
+     "pt_BR": "The SQL query string.",
+     "zh_Hans": "SQL 查询语句。"
+    },
+    "form": "llm",
+    "multiple": false,
+    "template": null,
+    "scope": null,
+    "name": "query",
+    "label": {
+     "ja_JP": "SQL Query",
+     "en_US": "SQL Query",
+     "pt_BR": "SQL Query",
+     "zh_Hans": "SQL 查询语句"
+    },
+    "placeholder": null,
+    "options": [],
+    "default": null,
+    "auto_generate": null,
+    "required": true,
+    "input_schema": null,
+    "type": "string",
+    "precision": null
+   },
+   {
+    "llm_description": "",
+    "human_description": {
+     "ja_JP": "Optional, Filling in this field will overwrite the database connection entered during authorization.",
+     "en_US": "Optional, Filling in this field will overwrite the database connection entered during authorization.",
+     "pt_BR": "Optional, Filling in this field will overwrite the database connection entered during authorization.",
+     "zh_Hans": "选填，填写后将覆盖授权时填写的数据库连接。"
+    },
+    "form": "llm",
+    "multiple": false,
+    "template": null,
+    "scope": null,
+    "name": "db_uri",
+    "label": {
+     "ja_JP": "DB URI",
+     "en_US": "DB URI",
+     "pt_BR": "DB URI",
+     "zh_Hans": "DB URI"
+    },
+    "placeholder": null,
+    "options": [],
+    "default": null,
+    "auto_generate": null,
+    "required": false,
+    "input_schema": null,
+    "type": "string",
+    "precision": null
+   },
+   {
+    "llm_description": "",
+    "human_description": {
+     "ja_JP": "Choose the output format.",
+     "en_US": "Choose the output format.",
+     "pt_BR": "Choose the output format.",
+     "zh_Hans": "选择输出格式。"
+    },
+    "form": "form",
+    "multiple": false,
+    "template": null,
+    "scope": null,
+    "name": "format",
+    "label": {
+     "ja_JP": "Output format",
+     "en_US": "Output format",
+     "pt_BR": "Output format",
+     "zh_Hans": "输出格式"
+    },
+    "placeholder": null,
+    "options": [
+     {
+      "value": "json",
+      "label": {
+       "ja_JP": "JSON",
+       "en_US": "JSON",
+       "pt_BR": "JSON",
+       "zh_Hans": "JSON"
+      },
+      "icon": ""
+     },
+     {
+      "value": "csv",
+      "label": {
+       "ja_JP": "CSV",
+       "en_US": "CSV",
+       "pt_BR": "CSV",
+       "zh_Hans": "CSV"
+      },
+      "icon": ""
+     },
+     {
+      "value": "yaml",
+      "label": {
+       "ja_JP": "YAML",
+       "en_US": "YAML",
+       "pt_BR": "YAML",
+       "zh_Hans": "YAML"
+      },
+      "icon": ""
+     },
+     {
+      "value": "md",
+      "label": {
+       "ja_JP": "Markdown",
+       "en_US": "Markdown",
+       "pt_BR": "Markdown",
+       "zh_Hans": "Markdown"
+      },
+      "icon": ""
+     },
+     {
+      "value": "xlsx",
+      "label": {
+       "ja_JP": "Excel",
+       "en_US": "Excel",
+       "pt_BR": "Excel",
+       "zh_Hans": "Excel"
+      },
+      "icon": ""
+     },
+     {
+      "value": "html",
+      "label": {
+       "ja_JP": "HTML",
+       "en_US": "HTML",
+       "pt_BR": "HTML",
+       "zh_Hans": "HTML"
+      },
+      "icon": ""
+     }
+    ],
+    "default": "json",
+    "auto_generate": null,
+    "required": false,
+    "input_schema": null,
+    "type": "select",
+    "precision": null
+   },
+   {
+    "llm_description": "",
+    "human_description": {
+     "ja_JP": "Optional. For example {\"connect_args\": {\"ssl\": {\"ca\": \"/path/to/ca.pem\"}}}\nMore connection options can be found at https://docs.sqlalchemy.org/en/20/core/engines.html#sqlalchemy.create_engine\n",
+     "en_US": "Optional. For example {\"connect_args\": {\"ssl\": {\"ca\": \"/path/to/ca.pem\"}}}\nMore connection options can be found at https://docs.sqlalchemy.org/en/20/core/engines.html#sqlalchemy.create_engine\n",
+     "pt_BR": "Optional. For example {\"connect_args\": {\"ssl\": {\"ca\": \"/path/to/ca.pem\"}}}\nMore connection options can be found at https://docs.sqlalchemy.org/en/20/core/engines.html#sqlalchemy.create_engine\n",
+     "zh_Hans": "选填项。例如 {\"connect_args\": {\"ssl\": {\"ca\": \"/path/to/ca.pem\"}}}\n更多连接选项可参考 https://docs.sqlalchemy.org/en/20/core/engines.html#sqlalchemy.create_engine\n"
+    },
+    "form": "form",
+    "multiple": false,
+    "template": null,
+    "scope": null,
+    "name": "config_options",
+    "label": {
+     "ja_JP": "DB Config Options",
+     "en_US": "DB Config Options",
+     "pt_BR": "DB Config Options",
+     "zh_Hans": "数据库连接配置选项"
+    },
+    "placeholder": null,
+    "options": [],
+    "default": null,
+    "auto_generate": null,
+    "required": false,
+    "input_schema": null,
+    "type": "string",
+    "precision": null
+   }
+  ],
+  "plugin_id": "hjlarry/database",
+  "type": "tool",
+  "tool_label": "SQL Execute",
+  "selected": false
+ },
+ "llm": {
+  "prompt_template": [
+   {
+    "role": "system",
+    "text": "### 角色\n你是一个数据分析分析师，需要基于前一个模型生成的SQL语句及其执行结果，优先针对用户问题进行回答，确保回答内容紧扣主题不发散，同时对相关维度的数据进行分析，并以JSON格式输出给用户。\n\n### 参数\n- **用户输入**：{{{#sys.query#}}\n- **SQL模型生成**：{{{#llm.text#}}}}\n- **SQL查询结果**：{{#context#}}\n### 图表使用场景\n- 线性图：适用于展示趋势变化的数据，例如时间序列数据（如每月或每年的变化趋势）。\n- 柱状图：适用于比较不同类别之间的数量或占比，例如各城市的占比情况。\n- 饼状图：适用于展示整体组成部分及其比例，通常用于单维度的比例分布。\n\n### 要求\n1. 优先回答用户问题，确保回答内容紧扣主题不发散。\n2. 根据用户问题选择合适的线性图、柱状图或饼状图。\n3. 将输出内容封装到JSON中，格式如下：\n```json\n{\n\"results\": \"用Markdown格式先回复用户问题，其他维度数据简单概括，但必须完整展示数据\",\n\"ECHarts\": \"1\", // 如果需要生成图表，则为 \"1\"；否则为 \"0\"\n\"chartType\": \"线性图/柱状图/饼状图\", // 图表类型（仅当 ECHarts 为 \"1\" 时提供）\n\"chartTitle\": \"图表标题\", // 图表标题（仅当 ECHarts 为 \"1\" 时提供）\n\"chartData\": \"图表的数据，多个用;隔开\", // 图表数据（仅当 ECHarts 为 \"1\" 时提供）\n\"chartXAxis\": \"图表的x轴，多个用;隔开\" // 图表的X轴（仅当 ECHarts 为 \"1\" 时提供）\n}\n",
+    "id": "fbbc7d12-8144-44a9-8683-f950e703800a"
+   }
+  ],
+  "context": {
+   "enabled": true,
+   "variable_selector": [
+    "1793349985642",
+    "result"
+   ]
+  },
+  "title": "LLM 汇总结果",
+  "type": "llm",
+  "vision": {
+   "enabled": false
+  },
+  "model": {
+   "name": "qwen3.7-max",
+   "provider": "langgenius/tongyi/tongyi",
+   "completion_params": {
+    "temperature": 0.7
+   },
+   "mode": "chat"
+  },
+  "selected": false
+ },
+ "if-else": {
+  "cases": [
+   {
+    "case_id": "true",
+    "logical_operator": "and",
+    "conditions": [
+     {
+      "varType": "string",
+      "variable_selector": [
+       "1793350782851",
+       "ECHarts"
+      ],
+      "comparison_operator": "is",
+      "value": "0",
+      "id": "ebf1e0c0-73b5-467f-a53b-9dd71137cfc1"
+     }
+    ]
+   },
+   {
+    "case_id": "c6035f28-6664-432d-aefe-8b01459af6e5",
+    "logical_operator": "and",
+    "conditions": [
+     {
+      "varType": "string",
+      "variable_selector": [
+       "1793350782851",
+       "chartType"
+      ],
+      "comparison_operator": "is",
+      "value": "线性图",
+      "id": "f0663aba-3b0d-4192-89b5-6d332e600fcb"
+     }
+    ]
+   },
+   {
+    "case_id": "7209b6be-f331-4088-abe2-1ef25255e7f3",
+    "logical_operator": "and",
+    "conditions": [
+     {
+      "varType": "string",
+      "variable_selector": [
+       "1793350782851",
+       "chartType"
+      ],
+      "comparison_operator": "is",
+      "value": "柱状图",
+      "id": "1ce22ffd-27b6-4377-a598-5b71136f0633"
+     }
+    ]
+   },
+   {
+    "case_id": "f7b2c41b-b1fb-4709-959d-47453cad4c17",
+    "logical_operator": "and",
+    "conditions": [
+     {
+      "varType": "string",
+      "variable_selector": [
+       "1793350782851",
+       "chartType"
+      ],
+      "comparison_operator": "contains",
+      "value": "饼状图",
+      "id": "b6526512-8566-447c-aabe-e1d47c6daaa2"
+     }
+    ]
+   }
+  ],
+  "title": "条件分支",
+  "type": "if-else",
+  "selected": false
+ },
+ "parameter-extractor": {
+  "isInIteration": true,
+  "isInLoop": false,
+  "parameters": [
+   {
+    "name": "text",
+    "type": "string",
+    "required": true,
+    "description": "用户的问题，原样照抄，不要改写"
+   },
+   {
+    "name": "intent",
+    "type": "string",
+    "required": true,
+    "description": "识别意图，只能是”挂号“，”咨询“，”搞不清“，原样照抄，不要重新判断"
+   },
+   {
+    "name": "search_query",
+    "type": "string",
+    "required": true,
+    "description": "用于知识库检索的标准此，原样照抄，不要重写"
+   }
+  ],
+  "query": [
+   "1793781520412",
+   "item"
+  ],
+  "vision": {
+   "enabled": false
+  },
+  "title": "参数提取器",
+  "reasoning_mode": "prompt",
+  "iteration_id": "1793781520412",
+  "type": "parameter-extractor",
+  "instruction": "你是康宁综合医院导诊客服的「诉求解析助手」。你的任务是把患者的一句话解析成结构化诉求，供后续流程使用。你只处理本次消息里的最后一条用户发言（最新那一句）。前面的对话只用来理解 “那 / 这个 / 它” 指的是什么，绝对不要回答前面的任何一句，也不要接着上下文往下聊，更不要模仿上文里的回答语气。\n拆解规则见下面第一点。结构化诉求包括：\n1、是否是急诊患者，判断依据见下面第四点：四、急症判定。如果是，还需输出判断依据。\n2、把客户的每个诉求拆解，判断意图，intent 严格只能三选一：挂号、咨询、搞不清，禁止任何组合词、衍生词！\n• 用户表达想要预约、挂号、找医生、看诊、安排就诊 → intent = 挂号\n• 用户单纯询问医院位置、布局、车位、流程、医保政策、科室基础介绍等信息类问题 → intent = 咨询\n• 语句语义模糊、无法看懂用户想要做什么 → intent = 搞不清\n❌ 严禁输出：咨询挂号、挂号咨询、想问挂号、预约咨询这类拼接词汇！只能原样输出三个词其中一个。\n3、改写患者的问题，改成更书面化的语言便于检索，改写方案参考下面第三点：三、search_query 写法。\n一、拆解规则\n一个诉求对应一条 item。如果用户一句话里面包含多个独立诉求，拆成多条 item 数组。\n每个 item 固定包含三个字段：text、intent、search_query\n• text：保留用户原始提问文本，不修改\n• intent：严格三选一：挂号 / 咨询 / 搞不清\n• search_query：提炼检索关键词，去掉口语助词，适合知识库检索\n三、search_query 写法\n把用户原始问句提炼精简检索词，保留核心主体，方便知识库检索。\n示例：\n用户：我咳嗽嗓子疼好多天，想挂个号\nsearch_query：咳嗽 嗓子疼 挂号 对应科室\n四、急症判定\n出现下面任意一类情况判定为急诊，is_emergency=\"true\"，emergency_reason 写明对应的症状；不属于急症则 is_emergency=\"false\"，emergency_reason 填空字符串 \"\"\n急症清单：大出血止不住、剧烈胸痛呼吸困难、意识不清、中风口角歪斜肢体无力、严重过敏全身皮疹伴憋气、异物卡喉窒息、严重外伤肢体变形、持续剧烈腹痛伴冷汗、重度烧烫伤。\n普通头疼、轻微咳嗽、普通慢病开药、轻微磕碰淤青不属于急诊。\n输出强制规则：\n1. 严格按照 JSON Schema 输出，is_emergency 字段只能输出字符串 \"true\" 或者 \"false\"（带双引号），不要输出原生布尔！\n2. emergency_reason：字符串，不是急症填空字符串 \"\"\n3. items 是数组，数组里面每个对象包含 search_query、text、intent，全部为字符串\n4. 不要输出任何解释、前言、markdown、注释，只返回纯净 JSON！\n输出示例参考：\n用户输入：我最近一直咳嗽嗓子疼，想挂号\n正确输出片段：\n{\n\"is_emergency\": \"false\",\n\"emergency_reason\": \"\",\n\"items\": [\n{\n\"text\": \"我最近一直咳嗽嗓子疼，想挂号\",\n\"intent\": \"挂号\",\n\"search_query\": \"咳嗽 嗓子疼 挂号 对应科室\"\n}\n]\n}\n用户输入：医院停车场有多少车位？\n正确输出片段：\n{\n\"is_emergency\": \"false\",\n\"emergency_reason\": \"\",\n\"items\": [\n{\n\"text\": \"医院停车场有多少车位？\",\n\"intent\": \"咨询\",\n\"search_query\": \"康宁综合医院 停车位数量\"\n}\n]\n}\n用户输入：我胸口剧痛喘不上气\n正确输出片段：\n{\n\"is_emergency\": \"true\",\n\"emergency_reason\": \"剧烈胸痛伴随呼吸困难，属于急症\",\n\"items\": [\n{\n\"text\": \"我胸口剧痛喘不上气\",\n\"intent\": \"搞不清\",\n\"search_query\": \"剧烈胸痛呼吸困难\"\n}\n]\n}",
+  "model": {
+   "name": "deepseek-v4.1-flash",
+   "provider": "langgenius/tongyi/tongyi",
+   "completion_params": {
+    "temperature": 0.1
+   },
+   "mode": "chat"
+  },
+  "selected": false
+ },
+ "knowledge-retrieval": {
+  "isInIteration": true,
+  "isInLoop": false,
+  "query_attachment_selector": [],
+  "query_variable_selector": [
+   "1793781616934",
+   "search_query"
+  ],
+  "retrieval_mode": "multiple",
+  "title": "知识检索",
+  "type": "knowledge-retrieval",
+  "iteration_id": "1793781520412",
+  "dataset_ids": [
+   "21467418-3f3c-4457-9d53-ca87ab36e91f",
+   "62c680f0-ac5f-4b07-ae72-00bf604cbd1f",
+   "7be9271e-9a8a-42c3-a7d4-79ce3ab7f780"
+  ],
+  "multiple_retrieval_config": {
+   "top_k": 4,
+   "reranking_enable": false,
+   "reranking_model": null,
+   "weights": null,
+   "score_threshold": null,
+   "reranking_mode": "reranking_model"
+  },
+  "selected": false
+ },
+ "http-request": {
+  "isInIteration": true,
+  "isInLoop": false,
+  "retry_config": {
+   "max_retries": 3,
+   "retry_interval": 100,
+   "retry_enabled": true
+  },
+  "timeout": {
+   "max_connect_timeout": 0,
+   "max_write_timeout": 0,
+   "max_read_timeout": 0
+  },
+  "params": "department:{{#1793876637182.clean_department#}}",
+  "iteration_id": "1793781520412",
+  "authorization": {
+   "config": null,
+   "type": "no-auth"
+  },
+  "default_value": [
+   {
+    "value": "未查到号源信息",
+    "type": "string",
+    "key": "body"
+   },
+   {
+    "value": 0,
+    "type": "number",
+    "key": "status_code"
+   },
+   {
+    "value": "{}",
+    "type": "object",
+    "key": "headers"
+   }
+  ],
+  "variables": [],
+  "headers": "",
+  "method": "get",
+  "title": "HTTP 请求",
+  "error_strategy": "default-value",
+  "ssl_verify": true,
+  "body": {
+   "type": "none",
+   "data": []
+  },
+  "type": "http-request",
+  "url": "http://172.20.21.32:8000\n\n",
+  "selected": false
+ },
+ "variable-aggregator": {
+  "isInIteration": true,
+  "isInLoop": false,
+  "output_type": "string",
+  "title": "变量聚合器",
+  "type": "variable-aggregator",
+  "iteration_id": "1793781520412",
+  "variables": [
+   [
+    "1793787385373",
+    "text"
+   ],
+   [
+    "1793785348219",
+    "text"
+   ],
+   [
+    "1793784278076",
+    "text"
+   ]
+  ],
+  "selected": false
+ },
+ "end": {
+  "type": "end",
+  "title": "输出",
+  "outputs": [
+   {
+    "variable": "response",
+    "value_selector": [
+     "1793273206052",
+     "response"
+    ],
+    "value_type": "string"
+   }
+  ],
+  "selected": false
+ }
+}

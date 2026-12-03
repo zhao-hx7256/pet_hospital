@@ -1,0 +1,1320 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>我的宠物 - 安心宠物医院</title>
+<link rel="stylesheet" href="css/style.css">
+<style>
+    /* ============================================================
+       主人端：深青极简风格
+       可爱只从「线稿插画 / 爪印 / 圆形宠物头像」来，
+       专业靠「细分割线、等宽数字、克制的用色、规整的栅格」。
+       不复用后台侧边栏，作用域全部包在 .p-login / .p-app 下。
+       ============================================================ */
+    .p-login, .p-app {
+        --ink: #10312E;
+        --ink2: #37524F;
+        --mut: #6B8280;
+        --line: #E3EAE8;
+        --line2: #F0F5F3;
+        --brand: #0F766E;
+        --brandd: #0B4F4A;
+        --brandl: #E6F2F0;
+        --bg: #F4F7F6;
+        --warn: #C2410C;
+        --warnl: #FDF1EA;
+        --ok: #16794F;
+        --okl: #E8F5EF;
+        --r: 12px;
+    }
+    html, body { margin: 0; }
+    body {
+        background: #F4F7F6; color: #10312E;
+        font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+        -webkit-font-smoothing: antialiased;
+    }
+    .p-num { font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; }
+
+    /* ---------------- 登录 ---------------- */
+    .p-login {
+        min-height: 100vh; display: flex; align-items: center; justify-content: center;
+        padding: 28px 18px; background: var(--bg);
+    }
+    .p-login-wrap {
+        width: 100%; max-width: 940px; background: #fff;
+        border: 1px solid var(--line); border-radius: 16px; overflow: hidden;
+        display: grid; grid-template-columns: 1.02fr 1fr;
+        box-shadow: 0 24px 60px -34px rgba(16, 49, 46, .45);
+    }
+    .p-brand-side {
+        position: relative; overflow: hidden; padding: 40px 36px;
+        background: linear-gradient(158deg, #0F766E 0%, #0B4F4A 100%);
+        color: #EAF5F2; display: flex; flex-direction: column;
+    }
+    .p-brand-side::after {  /* 极淡的爪印水印，放左下避开猫 */
+        content: ''; position: absolute; left: -40px; bottom: -56px; width: 210px; height: 210px;
+        background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><g fill='%23ffffff' opacity='0.09'><ellipse cx='24' cy='32' rx='8' ry='7'/><ellipse cx='12' cy='20' rx='3.4' ry='4.2'/><ellipse cx='19.5' cy='14' rx='3.4' ry='4.4'/><ellipse cx='28.5' cy='14' rx='3.4' ry='4.4'/><ellipse cx='36' cy='20' rx='3.4' ry='4.2'/></g></svg>") no-repeat center/contain;
+    }
+    .p-logo-row { display: flex; align-items: center; gap: 9px; font-size: 15px; font-weight: 600; letter-spacing: .3px; }
+    .p-logo-row svg { width: 22px; height: 22px; }
+    .p-brand-side h1 {
+        margin: 26px 0 10px; font-size: 25px; line-height: 1.45; font-weight: 600; letter-spacing: .2px;
+    }
+    .p-brand-side > p { margin: 0; font-size: 13px; line-height: 1.85; color: rgba(234, 245, 242, .72); max-width: 300px; }
+    .p-points { list-style: none; padding: 0; margin: 26px 0 0; position: relative; z-index: 1; }
+    .p-points li {
+        font-size: 12.5px; color: rgba(234, 245, 242, .8); padding-left: 18px; position: relative;
+        margin-bottom: 11px; line-height: 1.6;
+    }
+    .p-points li::before {
+        content: ''; position: absolute; left: 0; top: 6px; width: 7px; height: 7px;
+        border: 1.6px solid rgba(234, 245, 242, .55); border-radius: 50%;
+    }
+    .p-catart {
+        margin-top: auto; padding-top: 24px; align-self: flex-end; width: 168px; height: 168px;
+        color: rgba(234, 245, 242, .5); position: relative; z-index: 1;
+    }
+    .p-login-card { padding: 44px 38px; display: flex; flex-direction: column; justify-content: center; }
+    .p-card-head h2 { margin: 0 0 6px; font-size: 19px; color: var(--ink); font-weight: 600; }
+    .p-card-head p { margin: 0 0 24px; font-size: 12.5px; color: var(--mut); }
+
+    .p-field { margin-bottom: 15px; }
+    .p-field label { display: block; font-size: 12.5px; color: var(--ink2); margin-bottom: 7px; }
+    .p-field label .hint { color: var(--mut); font-weight: 400; }
+    .p-field input, .p-field select {
+        width: 100%; padding: 12px 13px; border: 1px solid var(--line); border-radius: 9px;
+        font-size: 14.5px; font-family: inherit; color: var(--ink); background: #fff;
+        box-sizing: border-box; outline: none; transition: border-color .15s, box-shadow .15s;
+    }
+    .p-field input:focus, .p-field select:focus {
+        border-color: var(--brand); box-shadow: 0 0 0 3px rgba(15, 118, 110, .1);
+    }
+    .p-row { display: flex; gap: 8px; }
+    .p-row input { flex: 1; }
+    .p-btn { border: none; border-radius: 9px; font-family: inherit; font-size: 14.5px; cursor: pointer; transition: background .15s, opacity .15s; }
+    .p-btn:disabled { opacity: .55; cursor: not-allowed; }
+    .p-btn-main { width: 100%; padding: 13px; background: var(--brand); color: #fff; font-weight: 600; letter-spacing: .5px; }
+    .p-btn-main:hover:not(:disabled) { background: var(--brandd); }
+    .p-btn-code { padding: 0 15px; background: var(--brandl); color: var(--brandd); white-space: nowrap; font-size: 13.5px; font-weight: 500; }
+    .p-btn-code:hover:not(:disabled) { background: #D8EBE7; }
+    .p-msg { min-height: 18px; font-size: 12.5px; margin: 10px 0 0; color: var(--warn); }
+    .p-msg.ok { color: var(--ok); }
+    .p-code-tip {
+        display: none; margin-top: 12px; padding: 10px 12px; border-radius: 8px;
+        background: var(--brandl); border: 1px solid #CDE5E0; font-size: 12.5px; color: var(--brandd);
+        line-height: 1.75;
+    }
+    .p-code-tip b { font-size: 17px; letter-spacing: 4px; }
+    .p-foot-link { text-align: center; margin-top: 20px; font-size: 12px; color: var(--mut); }
+    .p-foot-link a { color: var(--brand); text-decoration: none; }
+    .p-foot-link a:hover { text-decoration: underline; }
+
+    /* ---------------- 顶栏 ---------------- */
+    .p-topbar {
+        position: sticky; top: 0; z-index: 30; background: #fff; border-bottom: 1px solid var(--line);
+        padding: 0 22px; height: 56px; display: flex; align-items: center; justify-content: space-between;
+    }
+    .p-topbar .tb-l { display: flex; align-items: center; gap: 9px; }
+    .p-topbar .tb-l svg { width: 20px; height: 20px; color: var(--brand); }
+    .p-topbar .tb-name { font-size: 14.5px; font-weight: 600; color: var(--ink); }
+    .p-topbar .tb-tag {
+        font-size: 11px; color: var(--brandd); background: var(--brandl);
+        padding: 2px 7px; border-radius: 4px; letter-spacing: .3px;
+    }
+    .p-topbar .tb-r { display: flex; align-items: center; gap: 14px; font-size: 13px; color: var(--mut); }
+    .p-topbar .tb-r .who { color: var(--ink2); }
+    .p-topbar .tb-r a { color: var(--mut); text-decoration: none; cursor: pointer; }
+    .p-topbar .tb-r a:hover { color: var(--warn); }
+
+    .p-main { max-width: 1440px; margin: 0 auto; padding: 22px 28px 110px; }
+
+    /* ---------------- 桌面两栏：左内容 + 右信息栏 ---------------- */
+    .p-shell { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+    .p-col { min-width: 0; }
+    .p-rail { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+    .p-side { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 16px 16px 14px; }
+    .p-side-h { font-size: 12.5px; font-weight: 600; color: var(--ink2); margin-bottom: 12px; }
+    .p-side-row { display: flex; gap: 10px; padding: 9px 0; border-top: 1px dashed var(--line2); }
+    .p-side-row:first-of-type { border-top: none; padding-top: 0; }
+    .p-side-row .k { flex: none; width: 40px; font-size: 11.5px; color: var(--mut); padding-top: 1px; }
+    .p-side-row .v { flex: 1; font-size: 12.5px; color: var(--ink2); line-height: 1.75; }
+    .p-side-row .v b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+    /* ---------------- 问候卡 ---------------- */
+    .p-hero {
+        background: linear-gradient(132deg, #0F766E 0%, #0B4F4A 100%);
+        border-radius: 14px; padding: 22px 24px; color: #EAF5F2;
+        display: flex; align-items: center; justify-content: space-between; gap: 18px;
+        position: relative; overflow: hidden; margin-bottom: 14px;
+    }
+    .p-hero::after {
+        content: ''; position: absolute; right: -28px; top: -30px; width: 160px; height: 160px;
+        background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><g fill='%23ffffff' opacity='0.08'><ellipse cx='24' cy='32' rx='8' ry='7'/><ellipse cx='12' cy='20' rx='3.4' ry='4.2'/><ellipse cx='19.5' cy='14' rx='3.4' ry='4.4'/><ellipse cx='28.5' cy='14' rx='3.4' ry='4.4'/><ellipse cx='36' cy='20' rx='3.4' ry='4.2'/></g></svg>") no-repeat center/contain;
+    }
+    .p-hero-l { position: relative; z-index: 1; min-width: 0; }
+    .p-hello { font-size: 19px; font-weight: 600; margin-bottom: 6px; }
+    .p-hero-sub { font-size: 12.5px; color: rgba(234, 245, 242, .72); line-height: 1.7; }
+    .p-hero-btns { display: flex; gap: 8px; margin-top: 16px; }
+    .p-hero-btns button {
+        font-family: inherit; font-size: 12.5px; padding: 8px 14px; border-radius: 8px; cursor: pointer;
+        border: 1px solid rgba(255, 255, 255, .28); background: rgba(255, 255, 255, .1); color: #EAF5F2;
+        transition: background .15s;
+    }
+    .p-hero-btns button:hover { background: rgba(255, 255, 255, .2); }
+    .p-hero-btns button.solid { background: #EAF5F2; color: var(--brandd); border-color: #EAF5F2; font-weight: 600; }
+    .p-hero-btns button.solid:hover { background: #fff; }
+
+    .p-next {
+        position: relative; z-index: 1; flex: none; width: 210px;
+        background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .18);
+        border-radius: 10px; padding: 13px 15px;
+    }
+    .p-next .pn-k { font-size: 11px; color: rgba(234, 245, 242, .62); letter-spacing: .5px; margin-bottom: 6px; }
+    .p-next .pn-time { font-size: 15.5px; font-weight: 600; margin-bottom: 4px; }
+    .p-next .pn-meta { font-size: 12px; color: rgba(234, 245, 242, .78); line-height: 1.6; }
+    .p-next .pn-btn {
+        margin-top: 10px; background: none; border: none; padding: 0; cursor: pointer;
+        font-family: inherit; font-size: 12px; color: #EAF5F2; font-weight: 600;
+    }
+    .p-next .pn-btn:hover { text-decoration: underline; }
+
+    /* ---------------- 数据条 ---------------- */
+    .p-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 18px; }
+    .p-stat {
+        background: #fff; border: 1px solid var(--line); border-radius: var(--r); padding: 13px 14px;
+        display: flex; flex-direction: column; gap: 7px; cursor: pointer; text-align: left;
+        font-family: inherit; transition: border-color .15s, background .15s;
+    }
+    .p-stat:hover { border-color: #B9D6D1; background: #FBFDFC; }
+    .p-stat .ic {
+        width: 26px; height: 26px; border-radius: 7px; background: var(--brandl); color: var(--brand);
+        display: grid; place-items: center;
+    }
+    .p-stat .ic svg { width: 15px; height: 15px; }
+    .p-stat .n { font-size: 22px; font-weight: 700; color: var(--ink); line-height: 1.15; }
+    .p-stat .t { font-size: 11.5px; color: var(--mut); }
+    .p-stat.warn .ic { background: var(--warnl); color: var(--warn); }
+    .p-stat.warn .n { color: var(--warn); }
+
+    /* ---------------- 页签 ---------------- */
+    .p-tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); margin-bottom: 16px; overflow-x: auto; }
+    .p-tab {
+        position: relative; background: none; border: none; padding: 11px 14px; font-family: inherit;
+        font-size: 13.5px; color: var(--mut); cursor: pointer; white-space: nowrap; transition: color .15s;
+    }
+    .p-tab:hover { color: var(--ink2); }
+    .p-tab.active { color: var(--brandd); font-weight: 600; }
+    .p-tab.active::after {
+        content: ''; position: absolute; left: 12px; right: 12px; bottom: -1px; height: 2.5px;
+        background: var(--brand); border-radius: 2px 2px 0 0;
+    }
+
+    /* ---------------- 面板 ---------------- */
+    .p-panel { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
+    .p-panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+    .p-panel-head h2 { margin: 0 0 4px; font-size: 15.5px; color: var(--ink); font-weight: 600; }
+    .p-panel-head p { margin: 0; font-size: 12px; color: var(--mut); }
+    .p-sec { font-size: 13px; color: var(--ink2); font-weight: 600; margin: 26px 0 10px; padding-top: 18px; border-top: 1px solid var(--line2); }
+
+    .p-btn-ghost {
+        font-family: inherit; font-size: 12.5px; padding: 8px 13px; border-radius: 8px; cursor: pointer;
+        background: #fff; border: 1px solid var(--line); color: var(--brandd); white-space: nowrap;
+        transition: border-color .15s, background .15s;
+    }
+    .p-btn-ghost:hover { border-color: var(--brand); background: #FBFDFC; }
+
+    /* ---------------- 宠物卡 ---------------- */
+    .p-pet-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+    .p-pet {
+        border: 1px solid var(--line); border-radius: var(--r); padding: 14px;
+        display: flex; gap: 12px; align-items: flex-start; transition: border-color .15s, background .15s;
+    }
+    .p-pet:hover { border-color: #B9D6D1; background: #FBFDFC; }
+    .p-ava {
+        width: 44px; height: 44px; border-radius: 50%; background: var(--brandl); color: var(--brand);
+        display: grid; place-items: center; flex: none;
+    }
+    .p-ava svg { width: 30px; height: 30px; }
+    .p-pet .body { min-width: 0; flex: 1; display: flex; flex-direction: column; }
+    .p-pet .nm { font-size: 14.5px; font-weight: 600; color: var(--ink); display: flex; align-items: center; gap: 6px; }
+    .p-chip {
+        font-size: 10.5px; color: var(--brandd); background: var(--brandl);
+        padding: 1px 6px; border-radius: 4px; font-weight: 500; white-space: nowrap;
+    }
+    .p-pet .meta { font-size: 12px; color: var(--mut); margin-top: 5px; line-height: 1.6; }
+    .p-pet .last {
+        font-size: 11.5px; color: #8AA09D; margin-top: auto; padding-top: 8px; border-top: 1px dashed var(--line);
+        line-height: 1.6;
+    }
+
+    /* ---------------- 待办与提醒 ---------------- */
+    .p-todo { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line2); }
+    .p-todo-h { font-size: 12.5px; font-weight: 600; color: var(--ink2); margin-bottom: 10px; }
+    .p-todo-item {
+        display: flex; align-items: center; gap: 11px; padding: 11px 13px;
+        background: #FBFDFC; border: 1px solid var(--line); border-radius: 10px; margin-bottom: 8px;
+    }
+    .p-todo-item:last-child { margin-bottom: 0; }
+    .p-todo-item .ti {
+        width: 28px; height: 28px; border-radius: 8px; flex: none; display: grid; place-items: center;
+        background: var(--brandl); color: var(--brand);
+    }
+    .p-todo-item.warn .ti { background: var(--warnl); color: var(--warn); }
+    .p-todo-item .ti svg { width: 15px; height: 15px; }
+    .p-todo-item .tb { flex: 1; min-width: 0; }
+    .p-todo-item .tt { font-size: 13px; font-weight: 600; color: var(--ink); }
+    .p-todo-item .td { font-size: 11.5px; color: var(--mut); margin-top: 3px; line-height: 1.6; }
+    /* 待办挪到右栏后变成一张独立卡片，不再作为面板内的分隔区 */
+    .p-rail .p-todo {
+        margin: 0; padding: 16px 16px 14px; border: 1px solid var(--line);
+        border-radius: 14px; background: #fff;
+    }
+    .p-rail .p-todo-h { margin-bottom: 12px; }
+    .p-rail .p-todo-item { padding: 10px 11px; }
+
+    /* ---------------- 列表行 ---------------- */
+    .p-list { display: flex; flex-direction: column; }
+    .p-rec {
+        display: flex; gap: 13px; align-items: flex-start; padding: 13px 0;
+        border-bottom: 1px solid var(--line2);
+    }
+    .p-rec:last-child { border-bottom: none; padding-bottom: 0; }
+    .p-rec:first-child { padding-top: 0; }
+    .p-date {
+        width: 50px; flex: none; text-align: center; background: var(--brandl); border-radius: 8px;
+        padding: 6px 0 7px;
+    }
+    .p-date .d { font-size: 16px; font-weight: 700; color: var(--brandd); line-height: 1.1; }
+    .p-date .m { font-size: 10.5px; color: var(--brand); }
+    .p-rec .body { flex: 1; min-width: 0; }
+    .p-rec .l1 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .p-rec .nm { font-size: 13.5px; font-weight: 600; color: var(--ink); }
+    .p-rec .meta { font-size: 12px; color: var(--mut); margin-top: 4px; line-height: 1.65; }
+    .p-rec .amt { font-size: 14px; font-weight: 700; color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .p-rec .amt.due { color: var(--warn); }
+
+    .p-badge { font-size: 10.5px; padding: 2px 7px; border-radius: 4px; font-weight: 600; white-space: nowrap; }
+    .p-badge.wait { background: #FDF6E7; color: #A16207; }
+    .p-badge.done { background: var(--okl); color: var(--ok); }
+    .p-badge.cancel { background: #F1F4F3; color: #7C8F8C; }
+    .p-badge.unpaid { background: var(--warnl); color: var(--warn); }
+    .p-badge.paid { background: var(--okl); color: var(--ok); }
+
+    .p-link-btn {
+        background: none; border: none; color: var(--mut); font-size: 11.5px; cursor: pointer;
+        font-family: inherit; padding: 0; text-decoration: underline; text-underline-offset: 2px;
+    }
+    .p-link-btn:hover { color: var(--warn); }
+
+    /* ---------------- 就诊时间轴 ---------------- */
+    .p-tl { position: relative; padding-left: 16px; }
+    .p-tl::before { content: ''; position: absolute; left: 3px; top: 8px; bottom: 10px; width: 1px; background: var(--line); }
+    .p-tl-item { position: relative; padding-bottom: 18px; }
+    .p-tl-item:last-child { padding-bottom: 0; }
+    .p-tl-item::before {
+        content: ''; position: absolute; left: -16px; top: 4px; width: 7px; height: 7px; border-radius: 50%;
+        background: #fff; border: 2px solid var(--brand); box-sizing: border-box;
+    }
+    .p-tl-item .l1 { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+    .p-tl-item .nm { font-size: 13.5px; font-weight: 600; color: var(--ink); }
+    .p-tl-item .tm { font-size: 11.5px; color: var(--mut); font-variant-numeric: tabular-nums; }
+    .p-tl-item .meta { font-size: 12px; color: var(--ink2); margin-top: 5px; line-height: 1.7; }
+    .p-tl-item .meta b { font-weight: 600; color: var(--ink); }
+
+    /* ---------------- 空状态 ---------------- */
+    .p-empty { text-align: center; padding: 30px 10px 26px; }
+    .p-empty svg { width: 62px; height: 62px; color: #C6D8D4; margin-bottom: 10px; }
+    .p-empty p { margin: 0 0 4px; font-size: 13px; color: var(--ink2); }
+    .p-empty span { font-size: 12px; color: var(--mut); }
+
+    /* ---------------- 表单 ---------------- */
+    .p-form { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .p-form .full { grid-column: 1 / -1; }
+    .p-form .p-field { margin-bottom: 0; }
+    .p-form .p-btn-main { padding: 12px; font-size: 14px; }
+
+    /* ---------------- 弹窗 ---------------- */
+    .p-modal {
+        display: none; position: fixed; inset: 0; z-index: 60; background: rgba(16, 49, 46, .46);
+        align-items: center; justify-content: center; padding: 16px;
+    }
+    .p-modal.on { display: flex; }
+    .p-modal-box {
+        background: #fff; border-radius: 14px; width: 100%; max-width: 430px; padding: 22px;
+        max-height: 90vh; overflow-y: auto; box-shadow: 0 24px 60px -30px rgba(16, 49, 46, .6);
+    }
+    .p-modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+    .p-modal-head h3 { margin: 0; font-size: 16px; color: var(--ink); font-weight: 600; }
+    .p-x {
+        background: none; border: none; font-size: 22px; line-height: 1; color: #A3B5B2;
+        cursor: pointer; padding: 0 2px; font-family: inherit;
+    }
+    .p-x:hover { color: var(--warn); }
+    .p-modal-actions { display: flex; gap: 10px; margin-top: 18px; }
+    .p-modal-actions .p-btn-ghost { flex: 1; padding: 12px; font-size: 14px; }
+    .p-modal-actions .p-btn-main { flex: 1.4; }
+
+    /* ---------------- 导诊按钮 ---------------- */
+    .p-fab {
+        position: fixed; right: 26px; bottom: 26px; z-index: 50;
+        display: flex; align-items: center; gap: 9px;
+        background: var(--brand); color: #fff; border: none; border-radius: 13px;
+        padding: 15px 22px; font-size: 15px; font-weight: 600; font-family: inherit; cursor: pointer;
+        box-shadow: 0 16px 34px -12px rgba(15, 118, 110, .75), 0 0 0 6px rgba(15, 118, 110, .07);
+        transition: background .15s, transform .15s;
+    }
+    .p-fab:hover { background: var(--brandd); transform: translateY(-1px); }
+    .p-fab svg { width: 19px; height: 19px; }
+    /* 桌面端：吸附在右栏，不再浮在内容上（避免盖住门诊信息） */
+    @media (min-width: 1024px) {
+        .p-fab {
+            position: static; width: 100%; justify-content: center;
+            padding: 14px 18px; border-radius: 13px; font-size: 14.5px;
+            box-shadow: none;
+        }
+    }
+
+    /* ---------------- 响应式 ---------------- */
+    /* 宽屏：右侧固定信息栏，左侧内容自适应 */
+    @media (min-width: 1024px) {
+        .p-shell { grid-template-columns: minmax(0, 1fr) 320px; gap: 20px; }
+        .p-rail { position: sticky; top: 74px; }
+        .p-hero { padding: 26px 28px; }
+        .p-next { width: 240px; }
+    }
+    @media (min-width: 1300px) {
+        .p-shell { grid-template-columns: minmax(0, 1fr) 340px; gap: 22px; }
+    }
+    @media (max-width: 860px) {
+        .p-login-wrap { grid-template-columns: 1fr; max-width: 440px; }
+        .p-brand-side { padding: 24px 24px 22px; }
+        .p-brand-side h1 { font-size: 19px; margin: 16px 0 8px; }
+        .p-brand-side > p { font-size: 12.5px; }
+        .p-points, .p-catart { display: none; }
+        .p-login-card { padding: 28px 24px 30px; }
+    }
+    @media (max-width: 620px) {
+        .p-main { padding: 14px 12px 96px; }
+        .p-hero { flex-direction: column; align-items: stretch; padding: 18px 18px; }
+        .p-hero::after { display: none; }
+        .p-next { width: auto; }
+        .p-stats { grid-template-columns: repeat(2, 1fr); }
+        .p-panel { padding: 16px 14px; }
+        .p-form { grid-template-columns: 1fr; }
+        .p-topbar { padding: 0 14px; }
+        .p-topbar .tb-tag { display: none; }
+    }
+</style>
+</head>
+<body>
+
+<!-- ============ 未登录 ============ -->
+<div class="p-login" id="loginView">
+    <div class="p-login-wrap">
+        <aside class="p-brand-side">
+            <div class="p-logo-row">
+                <svg viewBox="0 0 48 48" fill="currentColor" aria-hidden="true"><ellipse cx="24" cy="32" rx="8" ry="7"/><ellipse cx="12" cy="20" rx="3.4" ry="4.2"/><ellipse cx="19.5" cy="14" rx="3.4" ry="4.4"/><ellipse cx="28.5" cy="14" rx="3.4" ry="4.4"/><ellipse cx="36" cy="20" rx="3.4" ry="4.2"/></svg>
+                安心宠物医院
+            </div>
+            <h1>毛孩子的健康档案<br>都在这里</h1>
+            <p>用建档时留的手机号登录，查看宠物档案、在线预约、调阅就诊记录与账单。</p>
+            <ul class="p-points">
+                <li>在线预约，到院直接签到取号</li>
+                <li>每次就诊的处方、用药都有记录</li>
+                <li>账单明细与缴费状态一目了然</li>
+            </ul>
+            <svg class="p-catart" viewBox="0 0 220 220" fill="none" stroke="currentColor"
+                 stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M62 82 L52 32 L102 58"/>
+                <path d="M158 82 L168 32 L118 58"/>
+                <path d="M110 52c32 0 56 22 56 50s-25 50-56 50-56-22-56-50 24-50 56-50z"/>
+                <path d="M86 102c4-6 12-6 16 0"/>
+                <path d="M118 102c4-6 12-6 16 0"/>
+                <path d="M104 114l6 6 6-6z" fill="currentColor" stroke="none"/>
+                <path d="M110 120v6"/>
+                <path d="M104 130c3 4 9 4 12 0"/>
+                <path d="M56 106H30M56 114H32M164 106h26M164 114h24"/>
+            </svg>
+        </aside>
+
+        <div class="p-login-card">
+            <div class="p-card-head">
+                <h2>手机号登录</h2>
+                <p>演示环境不发送真实短信，验证码会直接显示</p>
+            </div>
+
+            <div class="p-field">
+                <label for="phone">手机号</label>
+                <div class="p-row">
+                    <input id="phone" type="tel" inputmode="numeric" maxlength="20" placeholder="建档时留的号码">
+                    <button class="p-btn p-btn-code" id="codeBtn" type="button">获取验证码</button>
+                </div>
+            </div>
+
+            <div class="p-field">
+                <label for="code">验证码</label>
+                <input id="code" type="tel" inputmode="numeric" maxlength="6" placeholder="6 位数字">
+            </div>
+
+            <div class="p-field" id="nameField" style="display:none;">
+                <label for="ownerName">您的姓名 <span class="hint">第一次来，登记一下</span></label>
+                <input id="ownerName" type="text" maxlength="30" placeholder="例如：张伟">
+            </div>
+
+            <button class="p-btn p-btn-main" id="loginBtn" type="button">登 录</button>
+            <p class="p-msg" id="loginMsg"></p>
+            <div class="p-code-tip" id="codeTip"></div>
+
+            <div class="p-foot-link">
+                医院工作人员请走 <a href="index.html">后台登录 →</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ============ 已登录 ============ -->
+<div class="p-app" id="appView" style="display:none;">
+    <header class="p-topbar">
+        <div class="tb-l">
+            <svg viewBox="0 0 48 48" fill="currentColor" aria-hidden="true"><ellipse cx="24" cy="32" rx="8" ry="7"/><ellipse cx="12" cy="20" rx="3.4" ry="4.2"/><ellipse cx="19.5" cy="14" rx="3.4" ry="4.4"/><ellipse cx="28.5" cy="14" rx="3.4" ry="4.4"/><ellipse cx="36" cy="20" rx="3.4" ry="4.2"/></svg>
+            <span class="tb-name">安心宠物医院</span>
+            <span class="tb-tag">主人端</span>
+        </div>
+        <div class="tb-r">
+            <span class="who" id="meName"></span>
+            <a id="logoutBtn">退出</a>
+        </div>
+    </header>
+
+    <main class="p-main">
+        <!-- 问候 + 下次就诊 -->
+        <section class="p-hero">
+            <div class="p-hero-l">
+                <div class="p-hello" id="greet">您好</div>
+                <div class="p-hero-sub" id="heroSub">正在加载档案…</div>
+                <div class="p-hero-btns">
+                    <button class="solid" data-goto="apps" type="button">新建预约</button>
+                    <button data-goto="pets" type="button">宠物档案</button>
+                </div>
+            </div>
+            <div class="p-next" id="nextCard"></div>
+        </section>
+
+        <!-- 数据条 -->
+        <section class="p-stats">
+            <button class="p-stat" data-goto="pets" type="button">
+                <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13c0-3.3 3.6-6 8-6s8 2.7 8 6c0 3-2.5 5-5 5-1 0-2-.4-3-.4s-2 .4-3 .4c-2.5 0-5-2-5-5z"/><path d="M7 6.5 6 3l3.5 2M17 6.5 18 3l-3.5 2"/></svg></span>
+                <span class="n p-num" id="sPets">-</span>
+                <span class="t">我的宠物</span>
+            </button>
+            <button class="p-stat" data-goto="apps" type="button">
+                <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg></span>
+                <span class="n p-num" id="sUpcoming">-</span>
+                <span class="t">待就诊</span>
+            </button>
+            <button class="p-stat" data-goto="recs" type="button">
+                <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h9l4 4v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-16a1 1 0 0 1 1-1z"/><path d="M14.5 3.5V8H19M8.5 12h7M8.5 15.5h4.5"/></svg></span>
+                <span class="n p-num" id="sVisits">-</span>
+                <span class="t">累计就诊</span>
+            </button>
+            <button class="p-stat warn" data-goto="bills" type="button">
+                <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3 10h18"/></svg></span>
+                <span class="n p-num" id="sUnpaid">-</span>
+                <span class="t">待缴金额</span>
+            </button>
+        </section>
+
+        <!-- 两栏：左边内容，右边信息栏（宽屏时才并排） -->
+        <div class="p-shell">
+        <div class="p-col">
+
+        <!-- 页签 -->
+        <nav class="p-tabs" id="tabs">
+            <button class="p-tab active" data-tab="pets" type="button">我的宠物</button>
+            <button class="p-tab" data-tab="apps" type="button">我的预约</button>
+            <button class="p-tab" data-tab="recs" type="button">就诊记录</button>
+            <button class="p-tab" data-tab="bills" type="button">我的账单</button>
+        </nav>
+
+        <!-- 宠物 -->
+        <section class="p-panel" id="pane-pets">
+            <div class="p-panel-head">
+                <div>
+                    <h2>我的宠物</h2>
+                    <p id="petCountTip">档案 · 年龄 · 体重 · 最近一次就诊</p>
+                </div>
+                <button class="p-btn-ghost" id="addPetBtn" type="button">+ 添加宠物</button>
+            </div>
+            <div class="p-pet-grid" id="petList"></div>
+        </section>
+
+        <!-- 预约 -->
+        <section class="p-panel" id="pane-apps" style="display:none;">
+            <div class="p-panel-head">
+                <div>
+                    <h2>新建预约</h2>
+                    <p>选好宠物与时间，到院报手机号即可签到取号</p>
+                </div>
+            </div>
+            <div class="p-form">
+                <div class="p-field">
+                    <label>宠物</label>
+                    <select id="apPet"></select>
+                </div>
+                <div class="p-field">
+                    <label>科室 / 医生</label>
+                    <select id="apDoc"></select>
+                </div>
+                <div class="p-field">
+                    <label>服务类型</label>
+                    <select id="apService">
+                        <option>挂号</option><option>疫苗</option><option>体检</option>
+                        <option>驱虫</option><option>手术</option><option>美容</option>
+                    </select>
+                </div>
+                <div class="p-field">
+                    <label>时间</label>
+                    <input id="apTime" type="datetime-local">
+                </div>
+                <div class="full">
+                    <button class="p-btn p-btn-main" id="apSubmit" type="button">提交预约</button>
+                </div>
+            </div>
+
+            <h3 class="p-sec">预约记录</h3>
+            <div class="p-list" id="appList"></div>
+        </section>
+
+        <!-- 就诊记录 -->
+        <section class="p-panel" id="pane-recs" style="display:none;">
+            <div class="p-panel-head">
+                <div>
+                    <h2>就诊记录</h2>
+                    <p>诊断、用药与费用，按时间倒序</p>
+                </div>
+            </div>
+            <div class="p-tl" id="recList"></div>
+        </section>
+
+        <!-- 账单 -->
+        <section class="p-panel" id="pane-bills" style="display:none;">
+            <div class="p-panel-head">
+                <div>
+                    <h2>我的账单</h2>
+                    <p id="billSumTip">按就诊记录生成，到院前台缴费</p>
+                </div>
+            </div>
+            <div class="p-list" id="billList"></div>
+        </section>
+        </div><!-- /p-col -->
+
+        <aside class="p-rail">
+            <!-- 待办与提醒（由 renderTodo 填充） -->
+            <div class="p-todo" id="petTodo"></div>
+
+            <div class="p-side">
+                <div class="p-side-h">门诊信息</div>
+                <div class="p-side-row"><span class="k">门诊</span><span class="v"><b>08:30 – 21:00</b> · 全年无休</span></div>
+                <div class="p-side-row"><span class="k">急诊</span><span class="v"><b>24 小时</b> · 21:00 后走东侧急诊门</span></div>
+                <div class="p-side-row"><span class="k">地址</span><span class="v">天津市南开区卫津路 128 号<br>卫津路与天塔道交口西南角</span></div>
+                <div class="p-side-row"><span class="k">电话</span><span class="v">前台 <b>022-8888 6120</b><br>急诊 <b>022-8888 6121</b></span></div>
+            </div>
+
+            <!-- 桌面端作为右栏最后一张卡；窄屏由 CSS 变回右下角悬浮按钮 -->
+            <button class="p-fab" id="triageBtn" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-12.3 7.6L3.5 20.5l1.4-5.2A8.5 8.5 0 1 1 21 11.5z"/></svg>
+                智能导诊
+            </button>
+        </aside>
+        </div><!-- /p-shell -->
+    </main>
+
+    <!-- 添加宠物 -->
+    <div class="p-modal" id="petModal">
+        <div class="p-modal-box">
+            <div class="p-modal-head">
+                <h3>添加宠物</h3>
+                <button class="p-x" data-close type="button" aria-label="关闭">&times;</button>
+            </div>
+            <div class="p-form">
+                <div class="p-field">
+                    <label>名字</label>
+                    <input id="npName" type="text" maxlength="30" placeholder="例如：豆豆">
+                </div>
+                <div class="p-field">
+                    <label>类型</label>
+                    <select id="npType">
+                        <option>猫</option><option>狗</option><option>兔</option><option>其他</option>
+                    </select>
+                </div>
+                <div class="p-field full">
+                    <label>品种</label>
+                    <input id="npBreed" type="text" maxlength="30" placeholder="例如：英短">
+                </div>
+                <div class="p-field">
+                    <label>年龄（岁）</label>
+                    <input id="npAge" type="number" min="0" max="30" placeholder="如 3">
+                </div>
+                <div class="p-field">
+                    <label>体重（kg）</label>
+                    <input id="npWeight" type="number" step="0.1" min="0.1" max="100" placeholder="如 4.5">
+                </div>
+            </div>
+            <p class="p-msg" id="petMsg"></p>
+            <div class="p-modal-actions">
+                <button class="p-btn p-btn-ghost" data-close type="button">取消</button>
+                <button class="p-btn p-btn-main" id="npSubmit" type="button">保存</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="js/api.js"></script>
+<script src="js/ai-chat.js"></script>
+<script>
+(function () {
+    'use strict';
+
+    var E = App.escapeHtml;
+    var state = { profile: null, pets: [], apps: [], recs: [], bills: { rows: [], paid: 0, unpaid: 0 }, docs: [] };
+
+    /* ---------------- 请求：主人端自己封装，401 回登录视图而不是跳后台 ---------------- */
+    async function req(path, opt) {
+        var o = opt || {};
+        var headers = {};
+        var tk = localStorage.getItem('token');
+        if (tk) headers.Authorization = 'Bearer ' + tk;
+        if (o.body !== undefined) headers['Content-Type'] = 'application/json';
+
+        var res;
+        try {
+            res = await fetch('/api/portal' + path, {
+                method: o.method || 'GET',
+                headers: headers,
+                body: o.body === undefined ? undefined : JSON.stringify(o.body)
+            });
+        } catch (e) {
+            throw new Error('连不上服务器，请确认后端已启动');
+        }
+
+        var text = await res.text();
+        var data = null;
+        if (text) { try { data = JSON.parse(text); } catch (e) { throw new Error('服务器返回异常（HTTP ' + res.status + '）'); } }
+
+        if (res.status === 401) {
+            clearLogin();
+            showLogin('登录已过期，请重新登录');
+            throw new Error('登录已过期');
+        }
+        if (!res.ok) throw new Error((data && data.error) || ('请求失败（HTTP ' + res.status + '）'));
+        return data;
+    }
+
+    function clearLogin() {
+        ['token', 'role', 'name', 'kind'].forEach(function (k) { localStorage.removeItem(k); });
+    }
+
+    /* ---------------- 图标：线稿猫 / 狗 / 爪印 ---------------- */
+    var SVG_OPEN = '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" '
+        + 'stroke-linecap="round" stroke-linejoin="round">';
+
+    var ICON_CAT = SVG_OPEN
+        + '<path d="M14 21 12.5 10.5 20.5 15"/><path d="M34 21 35.5 10.5 27.5 15"/>'
+        + '<path d="M24 13.5c7.5 0 13 4.8 13 11.5S31.5 36.5 24 36.5 11 31.5 11 25s5.5-11.5 13-11.5z"/>'
+        + '<path d="M19 24c1-1.8 3-1.8 4 0M25 24c1-1.8 3-1.8 4 0"/>'
+        + '<path d="M24 28.5v2.2M21.5 31.5c.8 1 2.1.2 2.5 0 .4.2 1.7 1 2.5 0"/>'
+        + '</svg>';
+
+    var ICON_DOG = SVG_OPEN
+        + '<path d="M24 12c7.5 0 13 4.8 13 11.5S31.5 35 24 35 11 30.5 11 23.5 16.5 12 24 12z"/>'
+        + '<path d="M13 15c-4-1-6 4-4.5 7.5C9.5 26 12 26 13.5 23.5"/>'
+        + '<path d="M35 15c4-1 6 4 4.5 7.5C38.5 26 36 26 34.5 23.5"/>'
+        + '<circle cx="19.5" cy="22" r="1.3" fill="currentColor" stroke="none"/>'
+        + '<circle cx="28.5" cy="22" r="1.3" fill="currentColor" stroke="none"/>'
+        + '<ellipse cx="24" cy="26.5" rx="2.4" ry="1.7" fill="currentColor" stroke="none"/>'
+        + '<path d="M24 28.5v2M21 31c1.5 1.5 4.5 1.5 6 0"/></svg>';
+
+    var ICON_PAW = '<svg viewBox="0 0 48 48" fill="currentColor">'
+        + '<ellipse cx="24" cy="32" rx="8" ry="7"/><ellipse cx="12" cy="20" rx="3.4" ry="4.2"/>'
+        + '<ellipse cx="19.5" cy="14" rx="3.4" ry="4.4"/><ellipse cx="28.5" cy="14" rx="3.4" ry="4.4"/>'
+        + '<ellipse cx="36" cy="20" rx="3.4" ry="4.2"/></svg>';
+
+    var ICON_BILL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" '
+        + 'stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/>'
+        + '<path d="M3 10h18"/></svg>';
+
+    var ICON_NOTE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" '
+        + 'stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h9l4 4v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-16a1 1 0 0 1 1-1z"/>'
+        + '<path d="M14.5 3.5V8H19M8.5 12h7M8.5 15.5h4.5"/></svg>';
+
+    var ICON_CLOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" '
+        + 'stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 1.8"/></svg>';
+
+    var EMPTY_CAT = '<svg viewBox="0 0 220 220" fill="none" stroke="currentColor" stroke-width="3" '
+        + 'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+        + '<path d="M62 82 L52 32 L102 58"/><path d="M158 82 L168 32 L118 58"/>'
+        + '<path d="M110 52c32 0 56 22 56 50s-25 50-56 50-56-22-56-50 24-50 56-50z"/>'
+        + '<path d="M86 102c4-6 12-6 16 0"/><path d="M118 102c4-6 12-6 16 0"/>'
+        + '<path d="M104 114l6 6 6-6z" fill="currentColor" stroke="none"/>'
+        + '<path d="M110 120v6"/><path d="M104 130c3 4 9 4 12 0"/>'
+        + '<path d="M56 106H30M56 114H32M164 106h26M164 114h24"/></svg>';
+
+    function petIcon(type) {
+        var t = String(type || '');
+        if (/狗|犬/.test(t)) return ICON_DOG;
+        if (/猫/.test(t)) return ICON_CAT;
+        return ICON_PAW;
+    }
+
+    /* ---------------- 登录 ---------------- */
+    var codeBtn = document.getElementById('codeBtn');
+    var loginBtn = document.getElementById('loginBtn');
+    var msgEl = document.getElementById('loginMsg');
+    var tipEl = document.getElementById('codeTip');
+    var nameField = document.getElementById('nameField');
+    var countdown = 0, timer = null;
+
+    function setMsg(t, ok) {
+        msgEl.textContent = t || '';
+        msgEl.className = 'p-msg' + (ok ? ' ok' : '');
+    }
+
+    function startCountdown() {
+        countdown = 60;
+        codeBtn.disabled = true;
+        clearInterval(timer);
+        timer = setInterval(function () {
+            countdown -= 1;
+            if (countdown <= 0) {
+                clearInterval(timer);
+                codeBtn.disabled = false;
+                codeBtn.textContent = '获取验证码';
+            } else {
+                codeBtn.textContent = countdown + ' 秒';
+            }
+        }, 1000);
+    }
+
+    codeBtn.addEventListener('click', async function () {
+        var phone = document.getElementById('phone').value.replace(/\D/g, '');
+        if (!/^\d{6,20}$/.test(phone)) { setMsg('请输入正确的手机号'); return; }
+
+        codeBtn.disabled = true;
+        setMsg('');
+        try {
+            var r = await fetch('/api/portal/send-code', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ phone: phone })
+            });
+            var d = await r.json();
+            if (!r.ok) throw new Error(d.error || '获取验证码失败');
+
+            if (d.exists) {
+                nameField.style.display = 'none';
+                setMsg('欢迎回来，' + d.name, true);
+            } else {
+                nameField.style.display = '';
+                setMsg('这个号码还是新客户，填个姓名就能建档', true);
+            }
+
+            if (d.demo && d.code) {
+                tipEl.style.display = 'block';
+                tipEl.innerHTML = '演示环境不真的发短信，验证码是 <b>' + E(d.code) + '</b><br>已自动填入，直接点登录即可';
+                document.getElementById('code').value = d.code;
+            } else {
+                tipEl.style.display = 'none';
+            }
+            startCountdown();
+        } catch (err) {
+            setMsg(err.message);
+            codeBtn.disabled = false;
+        }
+    });
+
+    loginBtn.addEventListener('click', async function () {
+        var phone = document.getElementById('phone').value.replace(/\D/g, '');
+        var code = document.getElementById('code').value.trim();
+        var name = document.getElementById('ownerName').value.trim();
+
+        if (!/^\d{6,20}$/.test(phone)) { setMsg('请输入正确的手机号'); return; }
+        if (!/^\d{6}$/.test(code)) { setMsg('请输入 6 位验证码'); return; }
+        if (nameField.style.display !== 'none' && !name) { setMsg('请填写您的姓名'); return; }
+
+        loginBtn.disabled = true;
+        loginBtn.textContent = '登录中...';
+        try {
+            var r = await fetch('/api/portal/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ phone: phone, code: code, name: name })
+            });
+            var d = await r.json();
+            if (!r.ok) throw new Error(d.error || '登录失败');
+
+            localStorage.setItem('token', d.token);
+            localStorage.setItem('role', d.role);
+            localStorage.setItem('name', d.name);
+            localStorage.setItem('kind', 'owner');
+            enterApp();
+        } catch (err) {
+            setMsg(err.message);
+        } finally {
+            loginBtn.disabled = false;
+            loginBtn.textContent = '登 录';
+        }
+    });
+
+    ['phone', 'code', 'ownerName'].forEach(function (id) {
+        document.getElementById(id).addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') loginBtn.click();
+        });
+    });
+
+    function showLogin(msg) {
+        document.getElementById('appView').style.display = 'none';
+        document.getElementById('loginView').style.display = 'flex';
+        setMsg(msg || '');
+    }
+
+    /* ---------------- 登录后 ---------------- */
+    function enterApp() {
+        document.getElementById('loginView').style.display = 'none';
+        document.getElementById('appView').style.display = '';
+        document.getElementById('meName').textContent = localStorage.getItem('name') || '';
+        loadAll();
+    }
+
+    document.getElementById('logoutBtn').addEventListener('click', function () {
+        clearLogin();
+        state = { profile: null, pets: [], apps: [], recs: [], bills: { rows: [], paid: 0, unpaid: 0 }, docs: [] };
+        showLogin('');
+    });
+
+    async function loadAll() {
+        try {
+            var r = await Promise.all([
+                req('/profile'), req('/pets'), req('/appointments'),
+                req('/records'), req('/bills'), req('/doctors')
+            ]);
+            state.profile = r[0];
+            state.pets = r[1];
+            state.apps = r[2];
+            state.recs = r[3];
+            state.bills = r[4];
+            state.docs = r[5];
+
+            document.getElementById('sPets').textContent = state.profile.pet_count;
+            document.getElementById('sUpcoming').textContent = state.profile.upcoming_count;
+            document.getElementById('sVisits').textContent = state.profile.visit_count;
+            document.getElementById('sUnpaid').textContent = App.money(state.bills.unpaid);
+
+            renderHero();
+            renderPets();
+            renderTodo();
+            renderApps();
+            renderRecs();
+            renderBills();
+            fillSelects();
+        } catch (err) {
+            App.toast(err.message, 'error');
+        }
+    }
+
+    /* ---------------- 顶部：问候 + 下次就诊 ---------------- */
+    // 待就诊里时间最近的一条（留 1 小时宽限，刚过点还没到的仍算）
+    function nextAppointment() {
+        return state.apps
+            .filter(function (a) {
+                return a.status === '待就诊' && new Date(a.appoint_time).getTime() >= Date.now() - 3600e3;
+            })
+            .sort(function (a, b) { return new Date(a.appoint_time) - new Date(b.appoint_time); })[0] || null;
+    }
+
+    function renderHero() {
+        var p = state.profile || {};
+        var h = new Date().getHours();
+        var word = h < 6 ? '夜深了' : h < 11 ? '早上好' : h < 14 ? '中午好' : h < 18 ? '下午好' : '晚上好';
+        document.getElementById('greet').textContent = word + '，' + (p.name || '');
+
+        var pets = state.profile ? state.profile.pet_count : 0;
+        var visits = state.profile ? state.profile.visit_count : 0;
+        document.getElementById('heroSub').textContent =
+            pets + ' 只毛孩子 · 累计 ' + visits + ' 次就诊' +
+            (state.bills.unpaid > 0 ? ' · 有 ' + App.money(state.bills.unpaid) + ' 待缴' : '');
+
+        var next = nextAppointment();
+
+        var box = document.getElementById('nextCard');
+        if (!next) {
+            box.innerHTML = '<div class="pn-k">下次就诊</div>'
+                + '<div class="pn-time">暂无预约</div>'
+                + '<div class="pn-meta">需要看诊时，随时可以约</div>'
+                + '<button class="pn-btn" data-goto="apps" type="button">现在预约 →</button>';
+        } else {
+            var dt = App.fmtDateTime(next.appoint_time);
+            box.innerHTML = '<div class="pn-k">下次就诊</div>'
+                + '<div class="pn-time">' + E(String(dt).slice(5)) + '</div>'
+                + '<div class="pn-meta">' + E(next.pet_name) + ' · ' + E(next.service_type || '挂号')
+                + (next.doctor_name ? ' · ' + E(next.doctor_name) + '医生' : '') + '</div>'
+                + '<button class="pn-btn" data-goto="apps" type="button">查看预约 →</button>';
+        }
+        bindGoto(box);
+    }
+
+    /* ---------------- 宠物 ---------------- */
+    // 每条宠物取「按名字匹配」的最近一次就诊，用于卡片底部那行
+    function lastVisitOf(petName) {
+        for (var i = 0; i < state.recs.length; i++) {
+            if (state.recs[i].pet_name === petName) return state.recs[i];
+        }
+        return null;
+    }
+
+    function renderPets() {
+        var box = document.getElementById('petList');
+        document.getElementById('petCountTip').textContent =
+            state.pets.length ? ('共 ' + state.pets.length + ' 只 · 档案 / 年龄 / 体重 / 最近就诊')
+                              : '还没有登记宠物';
+
+        if (!state.pets.length) {
+            box.innerHTML = '<div class="p-empty" style="grid-column:1/-1">' + EMPTY_CAT
+                + '<p>还没有登记宠物</p><span>点右上角「+ 添加宠物」把毛孩子加进来</span></div>';
+            return;
+        }
+
+        box.innerHTML = state.pets.map(function (p) {
+            var bits = [];
+            if (p.breed) bits.push(p.breed);
+            if (p.age != null) bits.push(p.age + ' 岁');
+            if (p.weight != null) bits.push(p.weight + ' kg');
+            var last = lastVisitOf(p.pet_name);
+            var lastText = last
+                ? '最近就诊 ' + String(App.fmtDateTime(last.treat_time)).slice(0, 10)
+                    + (last.diagnose ? ' · ' + E(last.diagnose) : '')
+                : '暂无就诊记录';
+
+            return '<div class="p-pet">'
+                + '<div class="p-ava">' + petIcon(p.pet_type) + '</div>'
+                + '<div class="body">'
+                + '<div class="nm">' + E(p.pet_name) + '<span class="p-chip">' + E(p.pet_type || '宠物') + '</span></div>'
+                + '<div class="meta">' + (bits.length ? E(bits.join(' · ')) : '资料待补充') + '</div>'
+                + '<div class="last">' + lastText + '</div>'
+                + '</div></div>';
+        }).join('');
+    }
+
+    /* ---------------- 待办与提醒（宠物页底部） ---------------- */
+    // 只列真实存在的事：未缴账单、即将到来的预约、最近一次就诊。
+    // 没有就明说「暂时没有待办」，不编造提醒。
+    function renderTodo() {
+        var box = document.getElementById('petTodo');
+        var items = [];
+
+        if (state.bills.unpaid > 0) {
+            var n = state.bills.rows.filter(function (b) { return b.pay_status !== '已支付'; }).length;
+            items.push('<div class="p-todo-item warn">'
+                + '<span class="ti">' + ICON_BILL + '</span>'
+                + '<div class="tb"><div class="tt">有 ' + n + ' 笔账单待缴</div>'
+                + '<div class="td">合计 ' + App.money(state.bills.unpaid) + '，到院前台缴费即可</div></div>'
+                + '<button class="p-link-btn" data-goto="bills" type="button">查看 →</button>'
+                + '</div>');
+        }
+
+        var next = nextAppointment();
+        if (next) {
+            items.push('<div class="p-todo-item">'
+                + '<span class="ti">' + ICON_CLOCK + '</span>'
+                + '<div class="tb"><div class="tt">' + E(next.pet_name) + ' · ' + E(next.service_type || '挂号') + ' 已约</div>'
+                + '<div class="td">' + App.fmtDateTime(next.appoint_time)
+                + (next.doctor_name ? ' · ' + E(next.doctor_name) + '医生' : ' · 医生待安排') + '</div></div>'
+                + '<button class="p-link-btn" data-goto="apps" type="button">查看 →</button>'
+                + '</div>');
+        }
+
+        var last = state.recs[0];
+        if (last) {
+            items.push('<div class="p-todo-item">'
+                + '<span class="ti">' + ICON_NOTE + '</span>'
+                + '<div class="tb"><div class="tt">' + E(last.pet_name) + ' 最近一次就诊</div>'
+                + '<div class="td">' + String(App.fmtDateTime(last.treat_time)).slice(0, 10)
+                + ' · ' + E(last.diagnose || '未记录诊断')
+                + (last.doctor_name ? ' · ' + E(last.doctor_name) + '医生' : '') + '</div></div>'
+                + '<button class="p-link-btn" data-goto="recs" type="button">记录 →</button>'
+                + '</div>');
+        }
+
+        if (!items.length) {
+            box.innerHTML = '<div class="p-todo-h">待办与提醒</div>'
+                + '<div class="p-todo-item"><span class="ti">' + ICON_PAW + '</span>'
+                + '<div class="tb"><div class="tt">暂时没有待办</div>'
+                + '<div class="td">有预约、账单或新的就诊记录时会在这里提醒你</div></div></div>';
+            return;
+        }
+
+        box.innerHTML = '<div class="p-todo-h">待办与提醒</div>' + items.join('');
+        bindGoto(box);
+    }
+
+    /* ---------------- 预约 ---------------- */
+    var STATUS_CLASS = { '待就诊': 'wait', '已完成': 'done', '已取消': 'cancel' };
+
+    function renderApps() {
+        var box = document.getElementById('appList');
+        if (!state.apps.length) {
+            box.innerHTML = '<div class="p-empty">' + EMPTY_CAT
+                + '<p>还没有预约</p><span>上面填一下，就能约到想看的时间和医生</span></div>';
+            return;
+        }
+        box.innerHTML = state.apps.map(function (a) {
+            var cls = STATUS_CLASS[a.status] || 'wait';
+            var dt = App.fmtDateTime(a.appoint_time);
+            var datePart = String(dt).slice(0, 10).split('-');   // YYYY-MM-DD
+            var timePart = String(dt).slice(11, 16);
+            var cancel = a.status === '待就诊'
+                ? '<button class="p-link-btn" data-cancel="' + a.id + '" type="button">取消预约</button>' : '';
+
+            return '<div class="p-rec">'
+                + '<div class="p-date"><div class="d">' + E(datePart[2] || '--') + '</div>'
+                + '<div class="m">' + E((datePart[1] || '') + ' 月') + '</div></div>'
+                + '<div class="body">'
+                + '<div class="l1"><span class="nm">' + E(a.pet_name) + ' · ' + E(a.service_type || '挂号') + '</span>'
+                + '<span class="p-badge ' + cls + '">' + E(a.status) + '</span></div>'
+                + '<div class="meta">' + E(timePart) + (a.doctor_name ? ' · ' + E(a.doctor_name) + '医生' : ' · 医生待安排')
+                + '</div>'
+                + '<div class="meta">' + cancel + '</div>'
+                + '</div></div>';
+        }).join('');
+
+        box.querySelectorAll('[data-cancel]').forEach(function (btn) {
+            btn.addEventListener('click', async function () {
+                if (!confirm('确定要取消这个预约吗？')) return;
+                btn.disabled = true;
+                try {
+                    await req('/appointments/' + btn.dataset.cancel, { method: 'DELETE' });
+                    App.toast('已取消预约', 'success');
+                    loadAll();
+                } catch (err) {
+                    App.toast(err.message, 'error');
+                    btn.disabled = false;
+                }
+            });
+        });
+    }
+
+    /* ---------------- 就诊记录 ---------------- */
+    function renderRecs() {
+        var box = document.getElementById('recList');
+        if (!state.recs.length) {
+            box.innerHTML = '<div class="p-empty">' + EMPTY_CAT
+                + '<p>还没有就诊记录</p><span>来过医院后，诊断和用药会自动记录在这里</span></div>';
+            return;
+        }
+        box.innerHTML = state.recs.map(function (t) {
+            return '<div class="p-tl-item">'
+                + '<div class="l1"><span class="nm">' + E(t.pet_name) + '</span>'
+                + '<span class="tm">' + App.fmtDateTime(t.treat_time) + '</span>'
+                + '<span class="p-badge ' + (t.pay_status === '已支付' ? 'paid' : t.bill_id ? 'unpaid' : 'done') + '">'
+                + E(t.bill_id ? (t.pay_status || '待缴费') : '已就诊') + '</span></div>'
+                + '<div class="meta">诊断：<b>' + E(t.diagnose || '未记录') + '</b>'
+                + (t.doctor_name ? ' · ' + E(t.doctor_name) + '医生' : '') + '</div>'
+                + (t.med_used ? '<div class="meta">用药：' + E(t.med_used) + '</div>' : '')
+                + '<div class="meta">费用 <b>' + App.money(t.total_fee) + '</b></div>'
+                + '</div>';
+        }).join('');
+    }
+
+    /* ---------------- 账单 ---------------- */
+    function renderBills() {
+        var box = document.getElementById('billList');
+        var sum = state.bills;
+        document.getElementById('billSumTip').textContent =
+            '已支付 ' + App.money(sum.paid) + ' · 待支付 ' + App.money(sum.unpaid) + '（到院前台缴费）';
+
+        if (!sum.rows.length) {
+            box.innerHTML = '<div class="p-empty">' + EMPTY_CAT
+                + '<p>还没有账单</p><span>就诊结束后，费用会自动生成账单</span></div>';
+            return;
+        }
+        box.innerHTML = sum.rows.map(function (b) {
+            var paid = b.pay_status === '已支付';
+            return '<div class="p-rec">'
+                + '<div class="body">'
+                + '<div class="l1"><span class="nm">' + E(b.pet_name) + ' · ' + E(b.diagnose || '诊疗') + '</span>'
+                + '<span class="p-badge ' + (paid ? 'paid' : 'unpaid') + '">' + E(b.pay_status) + '</span></div>'
+                + '<div class="meta">' + App.fmtDateTime(b.created_at)
+                + ' · 挂号 ' + App.money(b.registration_fee)
+                + ' / 治疗 ' + App.money(b.treatment_fee)
+                + ' / 药品 ' + App.money(b.medicine_fee) + '</div>'
+                + (paid && b.paid_at ? '<div class="meta">已支付于 ' + App.fmtDateTime(b.paid_at) + '</div>' : '')
+                + '</div>'
+                + '<div class="amt' + (paid ? '' : ' due') + '">' + App.money(b.total_amount) + '</div>'
+                + '</div>';
+        }).join('');
+    }
+
+    function fillSelects() {
+        var petSel = document.getElementById('apPet');
+        petSel.innerHTML = state.pets.length
+            ? state.pets.map(function (p) { return '<option value="' + p.id + '">' + E(p.pet_name) + '</option>'; }).join('')
+            : '<option value="">请先添加宠物</option>';
+
+        var docSel = document.getElementById('apDoc');
+        docSel.innerHTML = '<option value="">不指定，由前台安排</option>' +
+            state.docs.map(function (d) {
+                return '<option value="' + d.id + '">' + E(d.doc_name) +
+                    (d.specialty ? '（' + E(d.specialty) + '）' : '') + '</option>';
+            }).join('');
+
+        // 默认约两小时后，避免默认值刚好是过去时间
+        var t = new Date(Date.now() + 2 * 3600 * 1000);
+        t.setMinutes(0);
+        document.getElementById('apTime').value = App.toLocalInput(t);
+    }
+
+    /* ---------------- 提交预约 ---------------- */
+    document.getElementById('apSubmit').addEventListener('click', async function () {
+        var btn = this;
+        var petId = document.getElementById('apPet').value;
+        if (!petId) { App.toast('请先添加宠物', 'warning'); return; }
+
+        var body = {
+            pet_id: Number(petId),
+            doc_id: document.getElementById('apDoc').value || '',
+            service_type: document.getElementById('apService').value,
+            appoint_time: document.getElementById('apTime').value
+        };
+        if (!body.appoint_time) { App.toast('请选择预约时间', 'warning'); return; }
+
+        btn.disabled = true;
+        btn.textContent = '提交中...';
+        try {
+            var r = await req('/appointments', { method: 'POST', body: body });
+            App.toast(r.msg || '预约成功', 'success');
+            loadAll();
+        } catch (err) {
+            App.toast(err.message, 'error');
+        } finally {
+            btn.disabled = false;
+            btn.textContent = '提交预约';
+        }
+    });
+
+    /* ---------------- 添加宠物（弹窗表单） ---------------- */
+    var petModal = document.getElementById('petModal');
+    var petMsg = document.getElementById('petMsg');
+
+    function openPetModal() {
+        petMsg.textContent = '';
+        petMsg.className = 'p-msg';
+        petModal.classList.add('on');
+        setTimeout(function () { document.getElementById('npName').focus(); }, 60);
+    }
+    function closePetModal() { petModal.classList.remove('on'); }
+
+    document.getElementById('addPetBtn').addEventListener('click', openPetModal);
+
+    // 点 ✕ / 取消 / 遮罩都关，Esc 也关
+    petModal.addEventListener('click', function (e) {
+        if (e.target.closest('[data-close]')) { closePetModal(); return; }
+        if (e.target === petModal) closePetModal();
+    });
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && petModal.classList.contains('on')) closePetModal();
+    });
+
+    document.getElementById('npSubmit').addEventListener('click', async function () {
+        var btn = this;
+        var name = document.getElementById('npName').value.trim();
+        var type = document.getElementById('npType').value;
+        var breed = document.getElementById('npBreed').value.trim();
+        var ageRaw = document.getElementById('npAge').value.trim();
+        var weightRaw = document.getElementById('npWeight').value.trim();
+
+        function err(t) { petMsg.className = 'p-msg'; petMsg.textContent = t; }
+        if (!name) return err('请填写宠物名字');
+        if (!type) return err('请选择宠物类型');
+        if (ageRaw !== '' && (Number(ageRaw) < 0 || Number(ageRaw) > 30)) return err('年龄需在 0 ~ 30 岁之间');
+        if (weightRaw !== '' && (Number(weightRaw) < 0.1 || Number(weightRaw) > 100)) return err('体重需在 0.1 ~ 100 kg 之间');
+
+        btn.disabled = true;
+        btn.textContent = '保存中...';
+        try {
+            await req('/pets', {
+                method: 'POST',
+                body: {
+                    pet_name: name, pet_type: type, breed: breed,
+                    age: ageRaw === '' ? null : Number(ageRaw),
+                    weight: weightRaw === '' ? null : Number(weightRaw)
+                }
+            });
+            App.toast('已添加', 'success');
+            closePetModal();
+            ['npName', 'npBreed', 'npAge', 'npWeight'].forEach(function (id) { document.getElementById(id).value = ''; });
+            loadAll();
+        } catch (e) {
+            err(e.message);
+        } finally {
+            btn.disabled = false;
+            btn.textContent = '保存';
+        }
+    });
+
+    /* ---------------- 页签切换 ---------------- */
+    var PANES = { pets: 'pane-pets', apps: 'pane-apps', recs: 'pane-recs', bills: 'pane-bills' };
+
+    function goTab(key) {
+        if (!PANES[key]) return;
+        document.querySelectorAll('.p-tab').forEach(function (t) {
+            t.classList.toggle('active', t.dataset.tab === key);
+        });
+        Object.keys(PANES).forEach(function (k) {
+            document.getElementById(PANES[k]).style.display = k === key ? '' : 'none';
+        });
+    }
+
+    document.querySelectorAll('.p-tab').forEach(function (tab) {
+        tab.addEventListener('click', function () { goTab(tab.dataset.tab); });
+    });
+
+    // 数据条、问候卡里的按钮都能跳到对应页签
+    function bindGoto(root) {
+        (root || document).querySelectorAll('[data-goto]').forEach(function (el) {
+            if (el.dataset.gotoBound) return;
+            el.dataset.gotoBound = '1';
+            el.addEventListener('click', function () { goTab(el.dataset.goto); });
+        });
+    }
+    bindGoto(document);
+
+    /* ---------------- 智能导诊：不用输手机号，后端按登录身份查档案 ---------------- */
+    document.getElementById('triageBtn').addEventListener('click', function () {
+        App.aiChat({
+            kind: 'triage',
+            identify: false,          // 已登录，不需要手机号输入条
+            title: '智能导诊',
+            subtitle: '已识别：' + (state.profile ? state.profile.name : '') +
+                ' · ' + state.pets.length + ' 只宠物',
+            intro: '您好，我是安心宠物医院的导诊助手。\n\n直接说毛孩子哪里不舒服就行，比如"吐了两天""一直挠耳朵"。\n停车、营业时间、医保、价格这些也可以问我。',
+            suggestions: ['我家猫吐了两天，精神还行', '狗狗一直挠耳朵', '你们有停车位吗', '绝育大概多少钱'],
+            placeholder: '描述一下毛孩子的情况…',
+            tip: '结果仅供参考，以医生面诊为准'
+        }).open();
+    });
+
+    /* ---------------- 启动 ---------------- */
+    (function boot() {
+        var tk = localStorage.getItem('token');
+        var role = localStorage.getItem('role');
+        if (tk && role === '主人') { enterApp(); return; }
+        if (tk && role && role !== '主人') {
+            showLogin('当前是员工账号，请从后台登录，或用手机号登录主人端');
+            return;
+        }
+        showLogin('');
+    })();
+})();
+</script>
+</body>
+</html>

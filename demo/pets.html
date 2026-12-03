@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <script src="js/cloud-config.js"></script>
+  <script src="js/sdk/workbuddy-cloud.js"></script>
+  <script src="js/cloud.js"></script>
+  <script src="js/kb.js"></script>
+  <script src="js/triage.js"></script>
+  <script src="fixtures.js"></script>
+  <script src="js/demo-api.js"></script>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>宠物管理 - 宠物医院管理系统</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="header">
+        <h1>🏥 宠物医院管理系统</h1>
+        <div class="user-info">
+            <span>👤 <span id="userName"></span></span>
+            <span class="logout">退出登录</span>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="sidebar" id="sidebar"></div>
+
+        <div class="main">
+            <div class="toolbar">
+                <div class="toolbar-left">
+                    <button class="btn btn-primary" id="addBtn">➕ 添加宠物</button>
+                </div>
+                <div class="toolbar-right">
+                    <input type="text" class="search-box" id="searchInput" placeholder="🔍 搜索宠物名 / 主人">
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>宠物名</th>
+                                <th>种类</th>
+                                <th>品种</th>
+                                <th>年龄</th>
+                                <th>体重(kg)</th>
+                                <th>主人</th>
+                                <th>主人电话</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="petTable"></tbody>
+                    </table>
+                </div>
+                <div class="pager" id="pager"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="petModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modalTitle">添加宠物</h3>
+                <span class="close-btn" data-close>&times;</span>
+            </div>
+            <input type="hidden" id="petId">
+            <div class="form-group">
+                <label class="req" for="petName">宠物名</label>
+                <input type="text" id="petName" placeholder="请输入宠物名" maxlength="30">
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="req" for="petType">种类</label>
+                    <select id="petType">
+                        <option value="狗">狗</option>
+                        <option value="猫">猫</option>
+                        <option value="兔">兔</option>
+                        <option value="鸟">鸟</option>
+                        <option value="其他">其他</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="breed">品种</label>
+                    <input type="text" id="breed" placeholder="如：金毛、英短" maxlength="30">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="age">年龄（岁）</label>
+                    <input type="number" id="age" min="0" max="30" step="1" placeholder="0-30 岁，选填">
+                </div>
+                <div class="form-group">
+                    <label for="weight">体重（kg）</label>
+                    <input type="number" id="weight" step="0.1" min="0.1" max="100" placeholder="0.1-100 kg，选填">
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="req" for="ownerId">主人</label>
+                <select id="ownerId"></select>
+                <div class="hint">找不到主人？请先到「主人管理」新增</div>
+            </div>
+            <button class="btn btn-primary" id="saveBtn" style="width:100%;margin-top:6px">保 存</button>
+        </div>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script>
+        if (!App.initPage('pets')) throw new Error('未登录');
+
+        let allPets = [];
+        let allOwners = [];
+
+        function render(data) {
+            const tbody = document.getElementById('petTable');
+            if (!data.length) { App.renderEmpty(tbody, 9, '暂无宠物档案'); return; }
+            tbody.innerHTML = data.map(p => `
+                <tr>
+                    <td>${p.id}</td>
+                    <td>${App.escapeHtml(p.pet_name)}</td>
+                    <td><span class="badge badge-info">${App.escapeHtml(p.pet_type)}</span></td>
+                    <td>${App.escapeHtml(p.breed || '-')}</td>
+                    <td>${p.age === null || p.age === undefined ? '-' : p.age + ' 岁'}</td>
+                    <td>${p.weight === null || p.weight === undefined ? '-' : Number(p.weight).toFixed(2)}</td>
+                    <td>${App.escapeHtml(p.owner_name || '-')}</td>
+                    <td>${App.escapeHtml(p.owner_phone || '-')}</td>
+                    <td class="actions">
+                        <button class="btn-sm btn-warning" data-edit="${p.id}">编辑</button>
+                        <button class="btn-sm btn-danger" data-del="${p.id}">删除</button>
+                    </td>
+                </tr>`).join('');
+
+            tbody.querySelectorAll('[data-edit]').forEach(b =>
+                b.addEventListener('click', () => openEdit(Number(b.dataset.edit))));
+            tbody.querySelectorAll('[data-del]').forEach(b =>
+                b.addEventListener('click', () => removePet(Number(b.dataset.del))));
+        }
+
+        let page = 1;
+        let keyword = '';
+
+        async function load() {
+            try {
+                const qs = new URLSearchParams({ page: String(page), pageSize: '20' });
+                if (keyword) qs.set('q', keyword);
+                // 宠物列表服务端分页；主人下拉需要全量，pageSize=0
+                const res = await Promise.all([
+                    App.api('/pets?' + qs.toString()),
+                    App.api('/owners?pageSize=0')
+                ]);
+                allPets = res[0].rows;
+                allOwners = res[1].rows;
+                renderOwnerOptions();
+                render(allPets);
+                App.renderPager(document.getElementById('pager'), res[0], p => { page = p; load(); });
+            } catch (err) {
+                App.toast('加载失败：' + err.message, 'error');
+            }
+        }
+
+        function renderOwnerOptions() {
+            const sel = document.getElementById('ownerId');
+            sel.innerHTML = allOwners.length
+                ? allOwners.map(o => `<option value="${o.id}">${App.escapeHtml(o.name)}（${App.escapeHtml(o.phone)}）</option>`).join('')
+                : '<option value="">请先添加主人</option>';
+        }
+
+        // 搜索走服务端，避免只过滤当前页
+        let searchTimer = null;
+        function filter() {
+            keyword = document.getElementById('searchInput').value.trim();
+            page = 1;
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(load, 250);
+        }
+
+        function openAdd() {
+            if (!allOwners.length) { App.toast('请先在「主人管理」中添加主人', 'warning'); return; }
+            document.getElementById('modalTitle').textContent = '添加宠物';
+            document.getElementById('petId').value = '';
+            document.getElementById('petName').value = '';
+            document.getElementById('petType').value = '狗';
+            document.getElementById('breed').value = '';
+            document.getElementById('age').value = '';
+            document.getElementById('weight').value = '';
+            document.getElementById('ownerId').value = allOwners[0].id;
+            App.openModal('petModal');
+            document.getElementById('petName').focus();
+        }
+
+        function openEdit(id) {
+            const p = allPets.find(x => x.id === id);
+            if (!p) return;
+            document.getElementById('modalTitle').textContent = '编辑宠物';
+            document.getElementById('petId').value = p.id;
+            document.getElementById('petName').value = p.pet_name || '';
+            document.getElementById('petType').value = p.pet_type || '狗';
+            document.getElementById('breed').value = p.breed || '';
+            document.getElementById('age').value = p.age === null ? '' : p.age;
+            document.getElementById('weight').value = p.weight === null ? '' : Number(p.weight);
+            renderOwnerOptions();
+            document.getElementById('ownerId').value = p.owner_id;
+            App.openModal('petModal');
+        }
+
+        async function save() {
+            const id = document.getElementById('petId').value;
+            const ownerId = document.getElementById('ownerId').value;
+            const body = {
+                pet_name: document.getElementById('petName').value.trim(),
+                pet_type: document.getElementById('petType').value,
+                breed: document.getElementById('breed').value.trim(),
+                age: document.getElementById('age').value,
+                weight: document.getElementById('weight').value,
+                owner_id: ownerId
+            };
+            if (!body.pet_name) { App.toast('请填写宠物名', 'warning'); return; }
+            if (!ownerId) { App.toast('请选择主人', 'warning'); return; }
+            if (body.age !== '' && (Number(body.age) < 0 || Number(body.age) > 30)) {
+                App.toast('年龄需在 0-30 岁之间', 'warning'); return;
+            }
+            if (body.weight !== '' && (Number(body.weight) < 0.1 || Number(body.weight) > 100)) {
+                App.toast('体重需在 0.1-100 kg 之间', 'warning'); return;
+            }
+
+            const btn = document.getElementById('saveBtn');
+            btn.disabled = true;
+            try {
+                const r = id
+                    ? await App.api('/pets/' + id, { method: 'PUT', body })
+                    : await App.api('/pets', { method: 'POST', body });
+                App.toast(r.msg || '保存成功', 'success');
+                App.closeModal('petModal');
+                load();
+            } catch (err) {
+                App.toast(err.message, 'error');
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        async function removePet(id) {
+            const p = allPets.find(x => x.id === id);
+            if (!confirm(`确定删除宠物「${p ? p.pet_name : id}」？`)) return;
+            try {
+                const ok = await App.removeWithConfirm('/pets/' + id, '删除后无法恢复，确定继续？');
+                if (ok) load();
+            } catch (err) {
+                App.toast('删除失败：' + err.message, 'error');
+            }
+        }
+
+        document.getElementById('addBtn').addEventListener('click', openAdd);
+        document.getElementById('saveBtn').addEventListener('click', save);
+        document.getElementById('searchInput').addEventListener('input', filter);
+        document.querySelectorAll('[data-close]').forEach(el =>
+            el.addEventListener('click', () => App.closeModal('petModal')));
+
+        load();
+    </script>
+</body>
+</html>

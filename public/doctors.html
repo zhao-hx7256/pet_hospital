@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>医生管理 - 宠物医院管理系统</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="header">
+        <h1>🏥 宠物医院管理系统</h1>
+        <div class="user-info">
+            <span>👤 <span id="userName"></span></span>
+            <span class="logout">退出登录</span>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="sidebar" id="sidebar"></div>
+
+        <div class="main">
+            <div class="toolbar">
+                <div class="toolbar-left">
+                    <button class="btn btn-primary" id="addBtn">➕ 添加医生</button>
+                </div>
+                <div class="toolbar-right">
+                    <input type="text" class="search-box" id="searchInput" placeholder="🔍 搜索医生姓名 / 擅长领域">
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>姓名</th>
+                                <th>擅长领域</th>
+                                <th>联系电话</th>
+                                <th>待就诊</th>
+                                <th>累计接诊</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="doctorTable"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="doctorModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modalTitle">添加医生</h3>
+                <span class="close-btn" data-close>&times;</span>
+            </div>
+            <input type="hidden" id="doctorId">
+            <div class="form-group">
+                <label class="req" for="docName">姓名</label>
+                <input type="text" id="docName" placeholder="请输入医生姓名" maxlength="30">
+            </div>
+            <div class="form-group">
+                <label for="specialty">擅长领域</label>
+                <input type="text" id="specialty" placeholder="如：内科 / 外科 / 影像" maxlength="50">
+            </div>
+            <div class="form-group">
+                <label for="docPhone">联系电话</label>
+                <input type="text" id="docPhone" placeholder="选填" maxlength="20">
+            </div>
+            <button class="btn btn-primary" id="saveBtn" style="width:100%;margin-top:6px">保 存</button>
+        </div>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script>
+        if (!App.initPage('doctors')) throw new Error('未登录');
+
+        let allDoctors = [];
+
+        function render(data) {
+            const tbody = document.getElementById('doctorTable');
+            if (!data.length) { App.renderEmpty(tbody, 7, '还没有医生，点击左上角「添加医生」'); return; }
+            tbody.innerHTML = data.map(d => `
+                <tr>
+                    <td>${d.id}</td>
+                    <td>${App.escapeHtml(d.doc_name)}</td>
+                    <td>${App.escapeHtml(d.specialty || '-')}</td>
+                    <td>${App.escapeHtml(d.phone || '-')}</td>
+                    <td>${d.pending_count > 0
+                        ? `<span class="badge badge-warning">${d.pending_count}</span>`
+                        : '<span class="badge badge-success">0</span>'}</td>
+                    <td>${d.treated_count}</td>
+                    <td class="actions">
+                        <button class="btn-sm btn-warning" data-edit="${d.id}">编辑</button>
+                        <button class="btn-sm btn-danger" data-del="${d.id}">删除</button>
+                    </td>
+                </tr>`).join('');
+
+            tbody.querySelectorAll('[data-edit]').forEach(b =>
+                b.addEventListener('click', () => openEdit(Number(b.dataset.edit))));
+            tbody.querySelectorAll('[data-del]').forEach(b =>
+                b.addEventListener('click', () => removeDoctor(Number(b.dataset.del))));
+        }
+
+        async function load() {
+            try {
+                allDoctors = await App.api('/doctors');
+                filter();
+            } catch (err) {
+                App.toast('加载失败：' + err.message, 'error');
+            }
+        }
+
+        function filter() {
+            const kw = document.getElementById('searchInput').value.trim().toLowerCase();
+            if (!kw) return render(allDoctors);
+            render(allDoctors.filter(d =>
+                String(d.doc_name || '').toLowerCase().includes(kw) ||
+                String(d.specialty || '').toLowerCase().includes(kw)
+            ));
+        }
+
+        function openAdd() {
+            document.getElementById('modalTitle').textContent = '添加医生';
+            document.getElementById('doctorId').value = '';
+            document.getElementById('docName').value = '';
+            document.getElementById('specialty').value = '';
+            document.getElementById('docPhone').value = '';
+            App.openModal('doctorModal');
+            document.getElementById('docName').focus();
+        }
+
+        function openEdit(id) {
+            const d = allDoctors.find(x => x.id === id);
+            if (!d) return;
+            document.getElementById('modalTitle').textContent = '编辑医生';
+            document.getElementById('doctorId').value = d.id;
+            document.getElementById('docName').value = d.doc_name || '';
+            document.getElementById('specialty').value = d.specialty || '';
+            document.getElementById('docPhone').value = d.phone || '';
+            App.openModal('doctorModal');
+        }
+
+        async function save() {
+            const id = document.getElementById('doctorId').value;
+            const body = {
+                doc_name: document.getElementById('docName').value.trim(),
+                specialty: document.getElementById('specialty').value.trim(),
+                phone: document.getElementById('docPhone').value.trim()
+            };
+            if (!body.doc_name) { App.toast('请填写医生姓名', 'warning'); return; }
+
+            const btn = document.getElementById('saveBtn');
+            btn.disabled = true;
+            try {
+                const r = id
+                    ? await App.api('/doctors/' + id, { method: 'PUT', body })
+                    : await App.api('/doctors', { method: 'POST', body });
+                App.toast(r.msg || '保存成功', 'success');
+                App.closeModal('doctorModal');
+                load();
+            } catch (err) {
+                App.toast(err.message, 'error');
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        async function removeDoctor(id) {
+            const d = allDoctors.find(x => x.id === id);
+            if (!confirm(`确定删除医生「${d ? d.doc_name : id}」？`)) return;
+            try {
+                const ok = await App.removeWithConfirm('/doctors/' + id,
+                    '删除后该医生的历史预约与就诊记录将变为「未指定医生」，记录本身会保留。确定继续？');
+                if (ok) load();
+            } catch (err) {
+                App.toast('删除失败：' + err.message, 'error');
+            }
+        }
+
+        document.getElementById('addBtn').addEventListener('click', openAdd);
+        document.getElementById('saveBtn').addEventListener('click', save);
+        document.getElementById('searchInput').addEventListener('input', filter);
+        document.querySelectorAll('[data-close]').forEach(el =>
+            el.addEventListener('click', () => App.closeModal('doctorModal')));
+
+        load();
+    </script>
+</body>
+</html>

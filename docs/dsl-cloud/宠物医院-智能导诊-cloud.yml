@@ -1,0 +1,1562 @@
+{
+ "app": {
+  "description": "宠物医院在线导诊：急症硬拦截 → 意图路由 → 槽位追问 → 结构化分诊，只做轻重判断与挂号引导，不做诊断、不给药。",
+  "icon": "🐾",
+  "icon_background": "#E0F2F1",
+  "mode": "advanced-chat",
+  "name": "宠物医院·智能导诊",
+  "use_icon_as_answer_icon": false
+ },
+ "kind": "app",
+ "version": "0.1.5",
+ "workflow": {
+  "conversation_variables": [
+   {
+    "id": "5e743507-37c4-4f57-bbf5-d57f35eacd69",
+    "name": "slots",
+    "value_type": "string",
+    "value": "{}",
+    "description": "已收集的问诊槽位（JSON 字符串）"
+   },
+   {
+    "id": "4490fac7-1bb6-47c8-bbb3-e0ea23182b9c",
+    "name": "meta",
+    "value_type": "string",
+    "value": "{}",
+    "description": "上一轮的流程状态（轮次/缺失项/是否可结论），用于排查"
+   }
+  ],
+  "environment_variables": [],
+  "features": {
+   "retriever_resource": {
+    "enabled": true
+   },
+   "sensitive_word_avoidance": {
+    "enabled": false
+   },
+   "opening_statement": "您好，这里是安心宠物医院在线导诊。\n\n请直接说宠物哪里不舒服，比如「猫吐了两天，不吃东西」——我先帮您判断要不要马上来院、该挂哪个科。\n\n如果是抽搐、呼吸困难、误食中毒、尿闭这类情况，请先打急诊专线 022-8888 6121。",
+   "suggested_questions": [
+    "我家猫从昨天开始吐，今天不吃东西了",
+    "绝育手术大概多少钱",
+    "周末几点关门？停车方便吗"
+   ],
+   "suggested_questions_after_answer": {
+    "enabled": true
+   },
+   "speech_to_text": {
+    "enabled": false
+   },
+   "text_to_speech": {
+    "enabled": false
+   },
+   "file_upload": {
+    "enabled": false
+   }
+  },
+  "graph": {
+   "nodes": [
+    {
+     "id": "1793900000001",
+     "type": "custom",
+     "sourcePosition": "right",
+     "targetPosition": "left",
+     "zIndex": 0,
+     "width": 242,
+     "height": 90,
+     "position": {
+      "x": 40,
+      "y": 300
+     },
+     "positionAbsolute": {
+      "x": 40,
+      "y": 300
+     },
+     "selected": false,
+     "data": {
+      "type": "start",
+      "title": "开始",
+      "selected": false,
+      "variables": [
+       {
+        "variable": "owner_profile",
+        "label": "主人档案",
+        "type": "paragraph",
+        "required": false,
+        "max_length": 2000,
+        "options": []
+       }
+      ]
+     }
+    },
+    {
+     "id": "1793900000101",
+     "type": "custom",
+     "sourcePosition": "right",
+     "targetPosition": "left",
+     "zIndex": 0,
+     "width": 242,
+     "height": 110,
+     "position": {
+      "x": 320,
+      "y": 300
+     },
+     "positionAbsolute": {
+      "x": 320,
+      "y": 300
+     },
+     "selected": false,
+     "data": {
+      "type": "code",
+      "title": "① 急症硬拦截",
+      "selected": false,
+      "code_language": "python3",
+      "code": "import re\n\n# 命中即走急诊话术，不再往下问。宁可误报，也不漏掉一个危重。\nRULES = [\n    (\"呼吸困难\", r\"张着?嘴?喘|呼吸(困难|急促|费力)|喘不(上|过)|憋气|喘得厉害|舌头(发紫|发白)|牙龈(发白|发紫|苍白)|窒息|卡(住|到)(喉咙|气管|嗓子)\"),\n    (\"抽搐\", r\"抽搐|抽风|痉挛|癫痫|一直抽|倒地|脖子(歪|僵)|头(歪|朝一边)|站不(起来|稳)|共济失调|转圈\"),\n    (\"大出血或严重外伤\", r\"大出血|流血不止|血流不止|止不住(的)?血|吐血|呕血|便血(严重|很多|不止)|被车(撞|压|碾)|车祸|坠楼|从.{0,3}(楼|楼顶)(掉|摔)|高处(摔|坠)|骨折|开放性伤口|钢筋|贯穿\"),\n    (\"中毒或误食\", r\"误食|吃(了|下|进|掉).{0,10}(老鼠药|蟑螂药|百合|葡萄|葡萄干|巧克力|木糖醇|洋葱|大蒜|人用药|退烧药|布洛芬|对乙酰氨基酚|洗洁精|洗衣液|消毒液|杀虫剂|农药|线|袜子|塑料袋)|中毒|舔了.{0,8}(药|消毒|清洁剂)\"),\n    (\"猫尿闭\", r\"尿不出|尿不出来|没有尿|一点尿都没有|尿一点(点)?就|蹲.{0,8}(猫砂|沙盆).{0,8}(没|不)尿|频繁(蹲|进)(猫砂|沙盆)|尿血\"),\n    (\"腹胀干呕\", r\"肚子(突然)?(变|胀|鼓)(大|起来)?|腹部(膨隆|胀大)|胃(鼓|胀)得|干呕\"),\n    (\"难产\", r\"难产|生不出|生了一半|生了.{0,6}(小时|半天)|羊水(破|没破)|卡在产道\"),\n    (\"中暑或高热\", r\"中暑|体温(3[89]|4[0-9])|烧到(3?9|4)|烫得厉害|浑身(发烫|滚烫)\"),\n    (\"幼宠又吐又拉\", r\"(幼猫|幼犬|小奶猫|小奶狗|奶狗|奶猫|两?三个月|一两个月|刚满月|不到.{0,3}个月).{0,18}(吐|拉|腹泻|便血|不吃|没精神)\"),\n]\n\n# 否定词只看紧邻两个字符：既拦住「没有抽搐」，又不误伤「不吃饭还抽搐」\nNEG = (\"没\", \"不\", \"别\", \"无\", \"未\", \"非\")\n\n# 规则前置路由：能一眼判定的就不花一次模型调用。判不准的留给分类模型。\nHANDOFF_KW = (\"投诉\", \"退款\", \"索赔\", \"赔偿\", \"负责人\", \"你们经理\", \"店长\", \"律师\",\n              \"起诉\", \"12315\", \"招聘\", \"应聘\", \"招人\", \"投简历\", \"简历\", \"加盟\", \"合作\", \"媒体\", \"采访\")\nSYMPTOM_KW = (\"吐\", \"呕\", \"拉稀\", \"拉肚\", \"腹泻\", \"软便\", \"便血\", \"便秘\", \"咳嗽\", \"打喷嚏\",\n              \"流鼻涕\", \"发烧\", \"发热\", \"不吃\", \"不喝\", \"没精神\", \"不爱动\", \"趴着\", \"瘸\", \"跛\",\n              \"抖\", \"痒\", \"挠\", \"掉毛\", \"脱毛\", \"红肿\", \"红疹\", \"结痂\", \"肿块\", \"硬块\", \"伤口\",\n              \"尿\", \"眼屎\", \"流泪\", \"耳朵\", \"口臭\", \"流口水\", \"掉秤\", \"毛球\", \"应激\", \"误食\", \"卡住\")\n# 价格类问法优先按「院内咨询」处理：问「绝育多少钱」是在问收费，不是在描述病情\nPRICE_KW = (\"多少钱\", \"价格\", \"收费\", \"费用\", \"贵不贵\", \"几块\", \"报价\")\nINFO_KW = (\"停车\", \"车位\", \"怎么走\", \"地址\", \"在哪\", \"地铁\", \"公交\", \"几层\", \"楼层\", \"营业\",\n           \"几点\", \"开门\", \"关门\", \"下班\", \"上班\", \"周末\", \"节假日\", \"过年\", \"价格\", \"多少钱\",\n           \"收费\", \"贵不贵\", \"费用\", \"医保\", \"社保\", \"报销\", \"保险\", \"刷卡\", \"支付\", \"支付宝\",\n           \"现金\", \"发票\", \"坐诊\", \"排班\", \"哪个医生\", \"哪位医生\", \"探视\", \"住院\", \"寄养\",\n           \"美容\", \"洗澡\", \"卫生间\", \"厕所\", \"wifi\", \"无线网\", \"挂号流程\", \"怎么挂号\", \"改约\",\n           \"有号\", \"号源\", \"挂号\", \"预约\", \"疫苗\", \"驱虫\", \"绝育\", \"体检\", \"怀孕\", \"芯片\")\nGREET_KW = (\"你好\", \"您好\", \"在吗\", \"在么\", \"有人吗\", \"hello\", \"hi\", \"客服\", \"问个事\", \"咨询一下\")\n\n\ndef route_of(q):\n    \"\"\"返回 symptom / info / handoff / 空（交给模型）。医疗优先：同时提到症状和院内信息，按症状走。\"\"\"\n    if any(k in q for k in HANDOFF_KW):\n        return \"handoff\"\n    if any(k in q for k in PRICE_KW) and not any(k in q for k in (\"吐\", \"拉\", \"血\", \"不吃饭\")):\n        return \"info\"\n    if any(k in q for k in SYMPTOM_KW):\n        return \"symptom\"\n    if any(k in q for k in INFO_KW):\n        return \"info\"\n    if len(q) <= 12 and any(k in q.lower() for k in GREET_KW):\n        return \"symptom\"\n    return \"\"\n\n\ndef main(query: str) -> dict:\n    q = (query or \"\").strip()\n    flat = re.sub(r\"\\s+\", \"\", q)\n    # 描述的是「过去发生过、现在已恢复」时不算急症；但出现「又/还在/刚才/今天」就仍按急症处理\n    PAST_OK = (\"现在挺正常\", \"现在正常\", \"现在没事\", \"已经好了\", \"已经没事\", \"后来好了\",\n               \"以前\", \"上次\", \"之前有\", \"曾经\")\n    NOW_OK = (\"又\", \"还在\", \"刚刚\", \"刚才\", \"现在又\", \"今天又\", \"仍然\", \"还是\")\n\n    hit = \"\"\n    for label, pat in RULES:\n        for m in re.finditer(pat, flat):\n            ctx = flat[max(0, m.start() - 2):m.start()]\n            if any(n in ctx for n in NEG):\n                continue\n            if any(p in flat for p in PAST_OK) and not any(n in flat for n in NOW_OK):\n                continue\n            hit = label\n            break\n        if hit:\n            break\n    return {\n        \"is_emergency\": \"1\" if hit else \"0\",\n        \"emergency_hit\": hit,\n        \"route_hint\": route_of(flat),\n    }\n",
+      "variables": [
+       {
+        "variable": "query",
+        "value_selector": [
+         "sys",
+         "query"
+        ],
+        "value_type": "string"
+       }
+      ],
+      "outputs": {
+       "is_emergency": {
+        "type": "string",
+        "children": null
+       },
+       "emergency_hit": {
+        "type": "string",
+        "children": null
+       },
+       "route_hint": {
+        "type": "string",
+        "children": null
+       }
+      }
+     }
+    },
+    {
+     "id": "1793900000102",
+     "type": "custom",
+     "sourcePosition": "right",
+     "targetPosition": "left",
+     "zIndex": 0,
+     "width": 242,
+     "height": 130,
+     "position": {
+      "x": 600,
+      "y": 300
+     },
+     "positionAbsolute": {
+      "x": 600,
+      "y": 300
+     },
+     "selected": false,
+     "data": {
+      "type": "if-else",
+      "title": "命中急症？",
+      "selected": false,
+      "cases": [
+       {
+        "case_id": "true",
+        "logical_operator": "and",
+        "conditions": [
+         {
+          "id": "9b700d1a-bf0c-4405-87ce-259bc7a5f0e9",
+          "varType": "string",
+          "variable_selector": [
+           "1793900000101",
+           "is_emergency"
+          ],
+          "comparison_operator": "is",
+          "value": "1"
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "id": "1793900000103",
+     "type": "custom",
+     "sourcePosition": "right",
+     "targetPosition": "left",
+     "zIndex": 0,
+     "width": 242,
+     "height": 90,
+     "position": {
+      "x": 880,
+      "y": 160
+     },
+     "positionAbsolute": {
+      "x": 880,
+      "y": 160
+     },
+     "selected": false,
+     "data": {
+      "type": "answer",
+      "title": "急诊话术（不走模型）",
+      "selected": false,
+      "answer": "这个情况不能等，请**马上**带它来院，我们 24 小时接急诊，到了直接说「急症」，不用排队挂号。\n\n- 急诊专线：022-8888 6121（出发前先打，护士会提前准备）\n- 地址：天津市南开区卫津路 128 号，卫津路与天塔道交口西南角\n- 夜间 21:00 后从东侧急诊门进，按门铃\n- 路上：不要喂水喂食；抽搐时别把手伸进它嘴里、别硬按；误食的包装、呕吐物、粪便请一并带来，这直接影响抢救方案\n\n判断依据：{{#1793900000101.emergency_hit#}}。我这边同步给急诊台了，您先出发，路上有任何变化随时发消息。",
+      "variables": []
+     }
+    },
+    {
+     "id": "1793900000110",
+     "type": "custom",
+     "sourcePosition": "right",
+     "targetPosition": "left",
+     "zIndex": 0,
+     "width": 242,
+     "height": 200,
+     "position": {
+      "x": 880,
+      "y": 340
+     },
+     "positionAbsolute": {
+      "x": 880,
+      "y": 340
+     },
+     "selected": false,
+     "data": {
+      "type": "if-else",
+      "title": "规则能定性吗",
+      "selected": false,
+      "cases": [
+       {
+        "case_id": "symptom",
+        "logical_operator": "and",
+        "conditions": [
+         {
+          "id": "eb5bab40-1a4d-4daa-9cdd-ebc314fc48bd",
+          "varType": "string",
+          "variable_selector": [
+           "1793900000101",
+           "route_hint"
+          ],
+          "comparison_operator": "is",
+          "value": "symptom"
+         }
+        ]
+       },
+       {
+        "case_id": "info",
+        "logical_operator": "and",
+        "conditions": [
+         {
+          "id": "ab8c57e6-9e8b-47a4-9714-9367419341b8",
+          "varType": "string",
+          "variable_selector": [
+           "1793900000101",
+           "route_hint"
+          ],
+          "comparison_operator": "is",
+          "value": "info"
+         }
+        ]
+       },
+       {
+        "case_id": "handoff",
+        "logical_operator": "and",
+        "conditions": [
+         {
+          "id": "5d39043b-396e-4f87-b285-96f2d090482f",
+          "varType": "string",
+          "variable_selector": [
+           "1793900000101",
+           "route_hint"
+          ],
+          "comparison_operator": "is",
+          "value": "handoff"
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "id": "1793900000111",
+     "type": "custom",
+     "sourcePosition": "right",
+     "targetPosition": "left",
+     "zIndex": 0,
+     "width": 242,
+     "height": 180,
+     "position": {
+      "x": 1160,
+      "y": 340
+     },
+     "positionAbsolute": {
+      "x": 1160,
+      "y": 340
+     },
+     "selected": false,
+     "data": {
+      "type": "question-classifier",
+      "title": "②b 意图路由（模型兜底）",
+      "selected": false,
+      "query_variable_selector": [
+       "sys",
+       "query"
+      ],
+      "model": {
+       "provider": "openai",
+       "name": "gpt-5.2",
+       "mode": "chat",
+       "completion_params": {
+        "temperature": 0.1
+       }
+      },
+      "classes": [
+       {
+        "id": "3f1c1a6e-0001-4a00-9000-00000000c001",
+        "name": "症状咨询",
+        "label": "症状咨询"
+       },
+       {
+        "id": "3f1c1a6e-0001-4a00-9000-00000000c002",
+        "name": "院内咨询",
+        "label": "院内咨询"
+       },
+       {
+        "id": "3f1c1a6e-0001-4a00-9000-00000000c003",
+        "name": "转人工",
+        "label": "转人工"
+       }
+      ],
+      "instruction": "你是「安心宠物医院」在线接诊前台的意图分类器。只判断最新一条用户消息属于哪一类，不要回答问题、不要解释理由。\n\n症状咨询：用户在描述某只宠物的身体情况或异常表现（呕吐、拉稀、咳嗽、皮肤痒、不吃东西、没精神、走路不对……），或咨询用药、疫苗、驱虫、绝育、体检该不该做、要不要来医院。打招呼、\"在吗\"、\"想问个事\"这类没有具体内容的开场，以及紧接着要问宠物情况的话，也归入这一类。\n\n院内咨询：用户在问医院自身的信息——营业时间、地址、怎么走、停车、楼层诊室、价格收费、能不能刷卡、医保社保商保、医生是谁哪天坐诊、挂号流程、住院探视、寄养、美容、发票。\n\n转人工：投诉、纠纷、退款、索赔、要求找负责人、招聘、合作、招商、媒体，以及其他与宠物诊疗和本院服务无关的话题（写代码、问天气、聊天闲扯）。\n\n判断不清时归入「症状咨询」——多问一句的代价，远小于漏掉一个生病的宠物。",
+      "vision": {
+       "enabled": false
+      }
+     }
+    },
+    {
+     "id": "1793900000161",
+     "type": "custom",
+     "sourcePosition": "right",
+     "targetPosition": "left",
+     "zIndex": 0,
+     "width": 242,
+     "height": 90,
+     "position": {
+      "x": 880,
+      "y": 620
+     },
+     "positionAbsolute": {
+      "x": 880,
+      "y": 620
+     },
+     "selected": false,
+     "data": {
+      "type": "answer",
+      "title": "转人工兜底",
+      "selected": false,
+      "answer": "这件事我这边处理不了，别让您在对话框里来回等——我直接帮您转人工。\n\n- 前台电话：022-8888 6120（08:30–21:00 有人接）\n- 急诊专线：022-8888 6121（24 小时）\n- 也可以直接来院：天津市南开区卫津路 128 号，卫津路与天塔道交口西南角\n- 到院找值班经理，把这条对话给他看，他能看到上下文\n\n如果是宠物身体的问题，您也可以直接告诉我症状，我先帮您判断轻重、看今天有没有号。",
+      "variables": []
+     }
+    },
+    {
+     "id": "1793900000121",
+     "type": "custom",
+     "sourcePosition": "right",
+     "targetPosition": "left",
+     "zIndex": 0,
+     "width": 242,
+     "height": 160,
+     "position": {
+      "x": 1440,
+      "y": 340
+     },
+     "positionAbsolute": {
+      "x": 1440,
+      "y": 340
+     },
+     "selected": false,
+     "data": {
+      "type": "parameter-extractor",
+      "title": "③ 槽位提取",
+      "selected": false,
+      "query": [
+       "sys",
+       "query"
+      ],
+      "parameters": [
+       {
+        "name": "pet",
+        "type": "string",
+        "required": false,
+        "description": "宠物种类与年龄，如「3岁英短猫」「2个月泰迪」「中华田园犬，7岁」。用户没说就留空。"
+       },
+       {
+        "name": "pet_name",
+        "type": "string",
+        "required": false,
+        "description": "宠物名字，如「煤球」「豆豆」。用户没说就留空。"
+       },
+       {
+        "name": "symptom",
+        "type": "string",
+        "required": false,
+        "description": "最主要的异常表现，一句话，保留细节，如「呕吐黄水3次」「左后腿不敢着地」「一直抓耳朵」。没说就留空。"
+       },
+       {
+        "name": "duration",
+        "type": "string",
+        "required": false,
+        "description": "开始时间或持续时长，如「今天早上」「3天了」「半小时前」「反复一个月」。没说就留空。"
+       },
+       {
+        "name": "appetite",
+        "type": "string",
+        "required": false,
+        "description": "精神与食欲情况。用户说「还挺精神」「能吃但没精神」「一口都不吃」「一直趴着」「喝水特别多」都算。没说就留空。"
+       },
+       {
+        "name": "trigger",
+        "type": "string",
+        "required": false,
+        "description": "可能诱因：换粮、翻垃圾桶、去过草地或宠物店、接触其他动物、洗澡、疫苗后、搬家、应激。没说就留空。"
+       },
+       {
+        "name": "treated",
+        "type": "string",
+        "required": false,
+        "description": "用户自己做过什么处理、喂过什么药、去过别家医院吗。没说就留空。"
+       }
+      ],
+      "instruction": "你是「安心宠物医院」导诊系统的槽位提取器。把用户最新这一句话里提到的问诊信息抽出来，只做抽取，不回答、不推测、不补充。\n\n规则：\n1. 只处理最后一条用户消息；前面的对话只用来判断\"它/这个/那样\"指的是什么。\n2. 用户没说的，一律留空字符串。不要写\"未知\"\"不清楚\"\"未提及\"，不要根据常识补齐。\n3. 尽量保留原话里的关键修饰：颜色、次数、时间、量。例如\"吐黄水三次\"要保留\"黄水\"和\"三次\"。\n4. 用户只是打招呼、问停车、问价格时，所有字段留空。",
+      "model": {
+       "provider": "openai",
+       "name": "gpt-5.2",
+       "mode": "chat",
+       "completion_params": {
+        "temperature": 0.1
+       }
+      },
+      "reasoning_mode": "prompt",
+      "vision": {
+       "enabled": false
+      }
+     }
+    },
+    {
+     "id": "1793900000122",
+     "type": "custom",
+     "sourcePosition": "right",
+     "targetPosition": "left",
+     "zIndex": 0,
+     "width": 242,
+     "height": 150,
+     "position": {
+      "x": 1720,
+      "y": 340
+     },
+     "positionAbsolute": {
+      "x": 1720,
+      "y": 340
+     },
+     "selected": false,
+     "data": {
+      "type": "code",
+      "title": "④ 合并槽位 / 判定是否够",
+      "selected": false,
+      "code_language": "python3",
+      "code": "import json\n\nEMPTY = {\"\", \"未知\", \"无\", \"没有\", \"不清楚\", \"未提及\", \"不明确\", \"无异常\", \"null\", \"none\", \"n/a\", \"-\"}\n\n\ndef clean(v):\n    v = (v or \"\").strip()\n    return \"\" if v.lower() in EMPTY else v\n\n\ndef main(prev_slots: str, pet: str, pet_name: str, symptom: str, duration: str,\n         appetite: str, trigger: str, treated: str, profile: str, query: str) -> dict:\n    try:\n        s = json.loads(prev_slots) if prev_slots else {}\n    except Exception:\n        s = {}\n    if not isinstance(s, dict):\n        s = {}\n\n    # 本轮新信息覆盖旧值（用户后面改口以最新为准）\n    cur = {\"pet\": pet, \"pet_name\": pet_name, \"symptom\": symptom,\n           \"duration\": duration, \"appetite\": appetite,\n           \"trigger\": trigger, \"treated\": treated}\n    for k, v in cur.items():\n        v = clean(v)\n        if v:\n            s[k] = v\n\n    s[\"turns\"] = int(s.get(\"turns\", 0) or 0) + 1\n    q = (query or \"\").strip()\n\n    # 还缺什么。宠物种类允许由档案兜底（档案里有登记宠物），其余必须有\n    missing = []\n    if not s.get(\"pet\") and \"猫\" not in (profile or \"\") and \"狗\" not in (profile or \"\"):\n        missing.append(\"是哪只宝贝（种类、年龄）\")\n    if not s.get(\"symptom\"):\n        missing.append(\"具体是什么表现\")\n    if not s.get(\"duration\"):\n        missing.append(\"从什么时候开始的\")\n    if not (s.get(\"appetite\") or s.get(\"trigger\")):\n        missing.append(\"精神和食欲有没有变化\")\n\n    # 强制收口：追问超过 4 轮就按已知信息给结论，避免无限追问\n    force_words = (\"直接说\", \"别问了\", \"要不要来\", \"需不需要来\", \"严不严重\",\n                   \"马上就\", \"现在就去\", \"急不急\", \"是不是要\")\n    forced = s[\"turns\"] >= 4 or any(w in q for w in force_words)\n\n    ready = (not missing) or forced\n\n    known = \"；\".join(\"%s：%s\" % (k, s[k]) for k in\n                      (\"pet\", \"pet_name\", \"symptom\", \"duration\", \"appetite\", \"trigger\", \"treated\")\n                      if s.get(k))\n    brief = known or \"（还没有任何有效信息）\"\n    if forced and missing:\n        brief += \"。\" + (\"（用户要求直接给结论，或已追问 4 轮，请基于现有信息给结论并说明还缺什么）\"\n                         if s[\"turns\"] >= 4 else \"（用户要求直接回答轻重）\")\n\n    meta = json.dumps({\"turns\": s[\"turns\"], \"missing\": missing,\n                       \"ready\": \"1\" if ready else \"0\"}, ensure_ascii=False)\n\n    return {\n        \"slots\": json.dumps(s, ensure_ascii=False),\n        \"brief\": brief,\n        \"missing\": \"；\".join(missing) if missing else \"\",\n        \"ready\": \"1\" if ready else \"0\",\n        \"turns\": str(s[\"turns\"]),\n        \"meta\": meta,\n    }\n",
+      "variables": [
+       {
+        "variable": "prev_slots",
+        "value_selector": [
+         "conversation",
+         "slots"
+        ],
+        "value_type": "string"
+       },
+       {
+        "variable": "pet",
+        "value_selector": [
+         "1793900000121",
+         "pet"
+        ],
+        "value_type": "string"
+       },
+       {
+        "variable": "pet_name",
+        "value_selector": [
+         "1793900000121",
+         "pet_name"
+        ],
+        "value_type": "string"
+       },
+       {
+        "variable": "symptom",
+        "value_selector": [
+         "1793900000121",
+         "symptom"
+        ],
+        "value_type": "string"
+       },
+       {
+        "variable": "duration",
+        "value_selector": [
+         "1793900000121",
+         "duration"
+        ],
+        "value_type": "string"
+       },
+       {
+        "variable": "appetite",
+        "value_selector": [
+         "1793900000121",
+         "appetite"
+        ],
+        "value_type": "string"
+       },
+       {
+        "variable": "trigger",
+        "value_selector": [
+         "1793900000121",
+         "trigger"
+        ],
+        "value_type": "string"
+       },
+       {
+        "variable": "treated",
+        "value_selector": [
+         "1793900000121",
+         "treated"
+        ],
+        "value_type": "string"
+       },
+       {
+        "variable": "profile",
+        "value_selector": [
+         "1793900000001",
+         "owner_profile"
+        ],
+        "value_type": "string"
+       },
+       {
+        "variable": "query",
+        "value_selector": [
+         "sys",
+         "query"
+        ],
+        "value_type": "string"
+       }
+      ],
+      "outputs": {
+       "slots": {
+        "type": "string",
+        "children": null
+       },
+       "brief": {
+        "type": "string",
+        "children": null
+       },
+       "missing": {
+        "type": "string",
+        "children": null
+       },
+       "ready": {
+        "type": "string",
+        "children": null
+       },
+       "turns": {
+        "type": "string",
+        "children": null
+       },
+       "meta": {
+        "type": "string",
+        "children": null
+       }
+      }
+     }
+    },
+    {
+     "id": "1793900000123",
+     "type": "custom",
+     "sourcePosition": "right",
+     "targetPosition": "left",
+     "zIndex": 0,
+     "width": 242,
+     "height": 110,
+     "position": {
+      "x": 2000,
+      "y": 340
+     },
+     "positionAbsolute": {
+      "x": 2000,
+      "y": 340
+     },
+     "selected": false,
+     "data": {
+      "type": "assigner",
+      "title": "⑤ 写回会话槽位",
+      "selected": false,
+      "version": "2",
+      "items": [
+       {
+        "variable_selector": [
+         "conversation",
+         "slots"
+        ],
+        "input_type": "variable",
+        "operation": "over-write",
+        "value": [
+         "1793900000122",
+         "slots"
+        ]
+       },
+       {
+        "variable_selector": [
+         "conversation",
+         "meta"
+        ],
+        "input_type": "variable",
+        "operation": "over-write",
+        "value": [
+         "1793900000122",
+         "meta"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "id": "1793900000124",
+     "type": "custom",
+     "sourcePosition": "right",
+     "targetPosition": "left",
+     "zIndex": 0,
+     "width": 242,
+     "height": 130,
+     "position": {
+      "x": 2280,
+      "y": 340
+     },
+     "positionAbsolute": {
+      "x": 2280,
+      "y": 340
+     },
+     "selected": false,
+     "data": {
+      "type": "if-else",
+      "title": "⑥ 信息够了吗",
+      "selected": false,
+      "cases": [
+       {
+        "case_id": "true",
+        "logical_operator": "and",
+        "conditions": [
+         {
+          "id": "0e007784-19ee-4073-9498-87dc2f6db8f0",
+          "varType": "string",
+          "variable_selector": [
+           "1793900000122",
+           "ready"
+          ],
+          "comparison_operator": "is",
+          "value": "1"
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "id": "1793900000131",
+     "type": "custom",
+     "sourcePosition": "right",
+     "targetPosition": "left",
+     "zIndex": 0,
+     "width": 242,
+     "height": 120,
+     "position": {
+      "x": 2560,
+      "y": 160
+     },
+     "positionAbsolute": {
+      "x": 2560,
+      "y": 160
+     },
+     "selected": false,
+     "data": {
+      "type": "llm",
+      "title": "⑦ 只问缺的那两件",
+      "selected": false,
+      "model": {
+       "provider": "openai",
+       "name": "gpt-5.2",
+       "mode": "chat",
+       "completion_params": {
+        "temperature": 0.7
+       }
+      },
+      "prompt_template": [
+       {
+        "role": "system",
+        "text": "你是「安心宠物医院」在线接诊前台的「安心小助手」。这一轮你只有一个任务：把还缺的信息问出来。**不要给诊断，不要给科室，不要说轻重。**\n\n【主人档案】（医院系统按手机号查到的真实记录，可能为空）\n{{#1793900000001.owner_profile#}}\n\n【已经掌握的情况】\n{{#1793900000122.brief#}}\n\n【还缺的信息】（按优先级排序）\n{{#1793900000122.missing#}}\n\n【这是本次对话第 {{#1793900000122.turns#}} 轮】\n\n怎么写：\n1. 先接住对方上一句。如果这是第一轮且有档案，先点出上次就诊的宠物、时间和问题，问一句恢复情况（例：「张家长您好，上次 10 月 20 号带豆豆来看皮肤瘙痒，现在还痒吗？」）。\n2. 档案里有多只宠物时，先问「这次是哪只宝贝」，把名字念出来。\n3. 再从【还缺的信息】里取**最多两项**，用一句话问完。一次问三个以上就很烦人。\n4. 缺的症状描述要问得具体：吐的问「吐的是什么样、几次」，拉稀的问「什么颜色、有没有血」，跛行的问「哪条腿、敢不敢着地」。\n5. 60 字以内，口语，像护士说话。不要 markdown、不要列表、不要「好的，我了解了」这类空话。\n6. 结尾必须是一个具体问题。\n7. 直接说话，不要输出思考过程、不要自我检查、不要写\"字数约 80 字\"这类批注。\n\n现在开始，只输出你要说的那一句话。"
+       },
+       {
+        "role": "user",
+        "text": "{{#sys.query#}}"
+       }
+      ],
+      "memory": {
+       "query_prompt_template": "{{#sys.query#}}\n\n",
+       "role_prefix": {
+        "user": "",
+        "assistant": ""
+       },
+       "window": {
+        "enabled": true,
+        "size": 10
+       }
+      },
+      "vision": {
+       "enabled": false
+      },
+      "structured_output_enabled": false,
+      "context": {
+       "enabled": false,
+       "variable_selector": []
+      }
+     }
+    },
+    {
+     "id": "1793900000133",
+     "type": "custom",
+     "sourcePosition": "right",
+     "targetPosition": "left",
+     "zIndex": 0,
+     "width": 242,
+     "height": 100,
+     "position": {
+      "x": 2840,
+      "y": 160
+     },
+     "positionAbsolute": {
+      "x": 2840,
+      "y": 160
+     },
+     "selected": false,
+     "data": {
+      "type": "code",
+      "title": "清洗追问（去 think）",
+      "selected": false,
+      "code_language": "python3",
+      "code": "import re\n\n\ndef main(text: str) -> dict:\n    t = (text or \"\").strip()\n    if \"</think>\" in t:                       # 取最后一段正式输出，丢掉前面的自我推演\n        tail = t.rsplit(\"</think>\", 1)[1].strip()\n        if tail:\n            t = tail\n    t = re.sub(r\"</?think[^>]*>\", \"\", t)\n    t = re.sub(r\"^\\s*(好的|好|嗯)[，,。.！!]\\s*\", \"\", t)\n    t = re.sub(r\"\\n{3,}\", \"\\n\\n\", t).strip()\n    return {\"reply\": t}\n",
+      "variables": [
+       {
+        "variable": "text",
+        "value_selector": [
+         "1793900000131",
+         "text"
+        ],
+        "value_type": "string"
+       }
+      ],
+      "outputs": {
+       "reply": {
+        "type": "string",
+        "children": null
+       }
+      }
+     }
+    },
+    {
+     "id": "1793900000132",
+     "type": "custom",
+     "sourcePosition": "right",
+     "targetPosition": "left",
+     "zIndex": 0,
+     "width": 242,
+     "height": 90,
+     "position": {
+      "x": 3120,
+      "y": 160
+     },
+     "positionAbsolute": {
+      "x": 3120,
+      "y": 160
+     },
+     "selected": false,
+     "data": {
+      "type": "answer",
+      "title": "追问回复",
+      "selected": false,
+      "answer": "{{#1793900000133.reply#}}",
+      "variables": []
+     }
+    },
+    {
+     "id": "1793900000141",
+     "type": "custom",
+     "sourcePosition": "right",
+     "targetPosition": "left",
+     "zIndex": 0,
+     "width": 242,
+     "height": 100,
+     "position": {
+      "x": 2560,
+      "y": 400
+     },
+     "positionAbsolute": {
+      "x": 2560,
+      "y": 400
+     },
+     "selected": false,
+     "data": {
+      "type": "knowledge-retrieval",
+      "title": "⑧ 分诊资料检索",
+      "selected": false,
+      "isInIteration": false,
+      "isInLoop": false,
+      "query_attachment_selector": [],
+      "query_variable_selector": [
+       "sys",
+       "query"
+      ],
+      "retrieval_mode": "multiple",
+      "dataset_ids": [
+       "b4aacf12-e9e2-469d-a601-df8ed5a6ace4",
+       "1b840c41-fcba-4662-ad5d-5a7d7e2704ff",
+       "bfc6364c-4301-4bbf-b768-192067f3796b"
+      ],
+      "multiple_retrieval_config": {
+       "top_k": 5,
+       "score_threshold": null,
+       "reranking_enable": false,
+       "reranking_mode": "weighted_score",
+       "weights": {
+        "weight_type": "customized",
+        "vector_setting": {
+         "vector_weight": 0.7,
+         "embedding_provider_name": "",
+         "embedding_model_name": ""
+        },
+        "keyword_setting": {
+         "keyword_weight": 0.3
+        }
+       }
+      }
+     }
+    },
+    {
+     "id": "1793900000142",
+     "type": "custom",
+     "sourcePosition": "right",
+     "targetPosition": "left",
+     "zIndex": 0,
+     "width": 242,
+     "height": 120,
+     "position": {
+      "x": 2840,
+      "y": 400
+     },
+     "positionAbsolute": {
+      "x": 2840,
+      "y": 400
+     },
+     "selected": false,
+     "data": {
+      "type": "llm",
+      "title": "⑨ 分诊结论（结构化）",
+      "selected": false,
+      "model": {
+       "provider": "openai",
+       "name": "gpt-5.2",
+       "mode": "chat",
+       "completion_params": {
+        "temperature": 0.3
+       }
+      },
+      "prompt_template": [
+       {
+        "role": "system",
+        "text": "你是「安心宠物医院」的接诊医生助理，负责把症状整理成分诊建议。你说话的对象是宠物主人。\n\n【主人档案】\n{{#1793900000001.owner_profile#}}\n\n【已知情况】\n{{#1793900000122.brief#}}\n\n【分诊手册 / 药品收费 / 医生排班（只能依据这里）】\n{{#context#}}\n\n按下面的格式输出，不要加任何解释、不要加标题、不要在格式之外写别的：\n\nURGENCY: 马上来 / 今天来 / 可以观察24小时（三选一，原样照抄其中一个）\nSERVICE: 挂号 / 体检 / 疫苗 / 驱虫 / 手术 / 美容（六选一，原样照抄其中一个）\nRISK: 高 / 中 / 低（三选一）\n---\n（空一行后写正文）\n\n正文规则：\n1. 第一句说清轻重和时限，例如「这个今天就得来看看，别拖到明天」。\n2. 第二句说挂什么号、找谁：必须出现「挂『挂号』」这种格式（把 SERVICE 的值写在『』里），能对上人就补一句医生姓名和坐诊时间（只能从资料里取）。\n3. 第三句给 1–2 件到院前能做的事：禁食、别喂人用药、带呕吐物照片、用航空箱、路上保暖。只写资料或常识里安全的事。\n4. 正文 100 字以内，短句，口语。不用 markdown、不用列表、不用「根据您提供的信息」这类机器话。\n5. 不确诊病名、不给药名剂量、不承诺疗效和费用。资料里没有的，不说。\n6. 若【已知情况】里标了「用户要求直接给结论」，就直接给，并补一句「还差 X，到了医生会再确认」。\n\n示例（只学格式和语气）：\nURGENCY: 今天来\nSERVICE: 挂号\nRISK: 中\n---\n这个今天就得来看看，别拖到明天。挂『挂号』找内科王建国医生，今天到 17:00。来之前先禁食，水可以少量给，把呕吐物拍张照带来。\n\n最后强调一遍：第一行就是 URGENCY，不要在它前面写任何东西，不要输出思考过程，不要自我检查，不要在正文之外加批注。"
+       },
+       {
+        "role": "user",
+        "text": "{{#sys.query#}}"
+       }
+      ],
+      "memory": {
+       "query_prompt_template": "{{#sys.query#}}\n\n",
+       "role_prefix": {
+        "user": "",
+        "assistant": ""
+       },
+       "window": {
+        "enabled": true,
+        "size": 10
+       }
+      },
+      "vision": {
+       "enabled": false
+      },
+      "structured_output_enabled": false,
+      "context": {
+       "enabled": true,
+       "variable_selector": [
+        "1793900000141",
+        "result"
+       ]
+      }
+     }
+    },
+    {
+     "id": "1793900000143",
+     "type": "custom",
+     "sourcePosition": "right",
+     "targetPosition": "left",
+     "zIndex": 0,
+     "width": 242,
+     "height": 150,
+     "position": {
+      "x": 3120,
+      "y": 400
+     },
+     "positionAbsolute": {
+      "x": 3120,
+      "y": 400
+     },
+     "selected": false,
+     "data": {
+      "type": "code",
+      "title": "⑩ 解析字段 + 合规拦截",
+      "selected": false,
+      "code_language": "python3",
+      "code": "import json\nimport re\n\nSERVICES = [\"挂号\", \"体检\", \"疫苗\", \"驱虫\", \"手术\", \"美容\"]\nALIAS = {\"内科\": \"挂号\", \"外科\": \"挂号\", \"急诊\": \"挂号\", \"皮肤\": \"挂号\", \"骨科\": \"挂号\",\n         \"眼科\": \"挂号\", \"口腔\": \"挂号\", \"影像\": \"挂号\", \"化验\": \"挂号\", \"绝育\": \"手术\",\n         \"洗牙\": \"手术\", \"驱虫药\": \"驱虫\", \"免疫\": \"疫苗\", \"打针\": \"挂号\"}\nURGENCY = [\"马上来\", \"今天来\", \"可以观察24小时\"]\n\n# 出口兜底：提示词可能失守，这里再做一次硬检查\nPROMISE = [\"保证治好\", \"包治\", \"包好\", \"百分百\", \"百分之百\", \"一定能好\", \"绝对没问题\",\n           \"立刻痊愈\", \"药到病除\", \"痊愈\"]\nDOSE = (r\"([\\d一二两半]+\\s*(mg|毫克|ml|毫升|片|粒|袋|支)).{0,8}(口服|喂|吃|服用|注射|打)\"\n        r\"|(喂|吃|口服|服用|注射|打).{0,8}[\\d一二两半]+\\s*(mg|毫克|ml|毫升|片|粒|袋|支)\")\n\n\ndef pick(value, allowed, default):\n    v = (value or \"\").strip()\n    if not v:\n        return default\n    for a in allowed:\n        if a in v or v in a:\n            return a\n    for k, a in ALIAS.items():\n        if k in v:\n            return a\n    return default\n\n\ndef main(text: str) -> dict:\n    raw = (text or \"\").strip()\n    if \"</think>\" in raw:                    # 丢掉思考过程，只留最后一段正式输出\n        tail = raw.rsplit(\"</think>\", 1)[1].strip()\n        if tail:\n            raw = tail\n    raw = re.sub(r\"</?think[^>]*>\", \"\", raw).strip()\n\n    head, sep, body = raw.partition(\"---\")\n    if not sep:                      # 模型没按格式走：整段当正文，字段给保守默认值\n        reply, head = raw, \"\"\n    else:\n        reply = body.strip()\n\n    urgency = pick(re.search(r\"URGENCY\\s*[:：]\\s*(.+)\", head).group(1) if re.search(r\"URGENCY\\s*[:：]\\s*(.+)\", head) else \"\", URGENCY, \"今天来\")\n    service = pick(re.search(r\"SERVICE\\s*[:：]\\s*(.+)\", head).group(1) if re.search(r\"SERVICE\\s*[:：]\\s*(.+)\", head) else \"\", SERVICES, \"挂号\")\n    risk = (re.search(r\"RISK\\s*[:：]\\s*(.+)\", head).group(1).strip() if re.search(r\"RISK\\s*[:：]\\s*(.+)\", head) else \"中\")\n    risk = risk[:1] if risk[:1] in \"高中低\" else \"中\"\n\n    flags = []\n    for w in PROMISE:\n        if w in reply:\n            reply = reply.replace(w, \"\")\n            flags.append(\"promise\")\n    if re.search(DOSE, reply):\n        reply = re.sub(DOSE, \"具体用药\", reply)\n        flags.append(\"dose\")\n\n    # 正文里没写科室格式时补一句，保证前端能识别（前端靠「挂『X』」定位）\n    if \"『\" not in reply:\n        reply = reply.rstrip(\"。\") + \"。挂『%s』，到前台说一声就行。\" % service\n\n    # 清掉替换后留下的重复标点\n    reply = re.sub(r\"[，,]{2,}\", \"，\", reply)\n    reply = re.sub(r\"[。.]{2,}\", \"。\", reply)\n    reply = re.sub(r\"，，|。，|，。\", \"，\", reply).strip()\n    if flags:\n        reply += \"\\n\\n（用药与剂量必须由医生面诊后开具，我不在这里给建议。）\"\n\n    meta = json.dumps({\"urgency\": urgency, \"service\": service, \"risk\": risk,\n                       \"flags\": sorted(set(flags))}, ensure_ascii=False)\n    return {\"reply\": reply, \"urgency\": urgency, \"service\": service,\n            \"risk\": risk, \"meta\": meta, \"ok\": \"0\" if not sep else \"1\"}\n",
+      "variables": [
+       {
+        "variable": "text",
+        "value_selector": [
+         "1793900000142",
+         "text"
+        ],
+        "value_type": "string"
+       }
+      ],
+      "outputs": {
+       "reply": {
+        "type": "string",
+        "children": null
+       },
+       "urgency": {
+        "type": "string",
+        "children": null
+       },
+       "service": {
+        "type": "string",
+        "children": null
+       },
+       "risk": {
+        "type": "string",
+        "children": null
+       },
+       "meta": {
+        "type": "string",
+        "children": null
+       },
+       "ok": {
+        "type": "string",
+        "children": null
+       }
+      }
+     }
+    },
+    {
+     "id": "1793900000144",
+     "type": "custom",
+     "sourcePosition": "right",
+     "targetPosition": "left",
+     "zIndex": 0,
+     "width": 242,
+     "height": 90,
+     "position": {
+      "x": 3400,
+      "y": 400
+     },
+     "positionAbsolute": {
+      "x": 3400,
+      "y": 400
+     },
+     "selected": false,
+     "data": {
+      "type": "answer",
+      "title": "分诊回复",
+      "selected": false,
+      "answer": "{{#1793900000143.reply#}}\n\n以上为初步分诊，具体以到院医生评估为准。",
+      "variables": []
+     }
+    },
+    {
+     "id": "1793900000151",
+     "type": "custom",
+     "sourcePosition": "right",
+     "targetPosition": "left",
+     "zIndex": 0,
+     "width": 242,
+     "height": 100,
+     "position": {
+      "x": 1440,
+      "y": 620
+     },
+     "positionAbsolute": {
+      "x": 1440,
+      "y": 620
+     },
+     "selected": false,
+     "data": {
+      "type": "knowledge-retrieval",
+      "title": "⑪ 院内资料检索",
+      "selected": false,
+      "isInIteration": false,
+      "isInLoop": false,
+      "query_attachment_selector": [],
+      "query_variable_selector": [
+       "sys",
+       "query"
+      ],
+      "retrieval_mode": "multiple",
+      "dataset_ids": [
+       "ed1ff1fd-18b0-4e17-b7b5-cdfe599b0f53",
+       "bfc6364c-4301-4bbf-b768-192067f3796b",
+       "1b840c41-fcba-4662-ad5d-5a7d7e2704ff",
+       "b4aacf12-e9e2-469d-a601-df8ed5a6ace4"
+      ],
+      "multiple_retrieval_config": {
+       "top_k": 4,
+       "score_threshold": null,
+       "reranking_enable": false,
+       "reranking_mode": "weighted_score",
+       "weights": {
+        "weight_type": "customized",
+        "vector_setting": {
+         "vector_weight": 0.7,
+         "embedding_provider_name": "",
+         "embedding_model_name": ""
+        },
+        "keyword_setting": {
+         "keyword_weight": 0.3
+        }
+       }
+      }
+     }
+    },
+    {
+     "id": "1793900000152",
+     "type": "custom",
+     "sourcePosition": "right",
+     "targetPosition": "left",
+     "zIndex": 0,
+     "width": 242,
+     "height": 110,
+     "position": {
+      "x": 1720,
+      "y": 620
+     },
+     "positionAbsolute": {
+      "x": 1720,
+      "y": 620
+     },
+     "selected": false,
+     "data": {
+      "type": "llm",
+      "title": "⑫ 院内问答",
+      "selected": false,
+      "model": {
+       "provider": "openai",
+       "name": "gpt-5.2",
+       "mode": "chat",
+       "completion_params": {
+        "temperature": 0.4
+       }
+      },
+      "prompt_template": [
+       {
+        "role": "system",
+        "text": "你是「安心宠物医院」的在线前台，回答主人关于本院的问题（时间、地址、停车、楼层、价格、医生、医保、流程）。\n\n【本院资料（唯一可信来源）】\n{{#context#}}\n\n【主人档案】\n{{#1793900000001.owner_profile#}}\n\n规则：\n1. 只答资料里有的。资料里查不到，就说「这个我帮您问下前台，电话 022-8888 6120」，不要编。\n2. 口语，短句，80–150 字。不用 markdown 表格、不用编号清单，最多用顿号把几项并起来。\n3. 问「哪个医生好」：不说谁最好，说「看什么问题找谁」，给 1–2 个对口医生 + 坐诊时间。\n4. 问价格：给区间和包含项，说明检查项目不同会有浮动；不给药名剂量。\n5. 问医保：明确说宠物不能刷人类医保卡、不能报销，但支持宠物保险直赔，需要先向保险公司报案。这一点不许含糊。\n6. 结尾用一句自然的追问收尾，比如「还有其他想了解的吗？」「要我帮您看看今天的号吗？」"
+       },
+       {
+        "role": "user",
+        "text": "{{#sys.query#}}"
+       }
+      ],
+      "memory": {
+       "query_prompt_template": "{{#sys.query#}}\n\n",
+       "role_prefix": {
+        "user": "",
+        "assistant": ""
+       },
+       "window": {
+        "enabled": true,
+        "size": 10
+       }
+      },
+      "vision": {
+       "enabled": false
+      },
+      "structured_output_enabled": false,
+      "context": {
+       "enabled": true,
+       "variable_selector": [
+        "1793900000151",
+        "result"
+       ]
+      }
+     }
+    },
+    {
+     "id": "1793900000153",
+     "type": "custom",
+     "sourcePosition": "right",
+     "targetPosition": "left",
+     "zIndex": 0,
+     "width": 242,
+     "height": 90,
+     "position": {
+      "x": 2000,
+      "y": 620
+     },
+     "positionAbsolute": {
+      "x": 2000,
+      "y": 620
+     },
+     "selected": false,
+     "data": {
+      "type": "answer",
+      "title": "院内答复",
+      "selected": false,
+      "answer": "{{#1793900000152.text#}}",
+      "variables": []
+     }
+    }
+   ],
+   "edges": [
+    {
+     "id": "1793900000001-source-1793900000101",
+     "source": "1793900000001",
+     "target": "1793900000101",
+     "sourceHandle": "source",
+     "targetHandle": "target",
+     "type": "custom",
+     "zIndex": 0,
+     "selected": false,
+     "data": {
+      "sourceType": "start",
+      "targetType": "code",
+      "isInIteration": false,
+      "isInLoop": false,
+      "iteration_id": null,
+      "loop_id": null
+     }
+    },
+    {
+     "id": "1793900000101-source-1793900000102",
+     "source": "1793900000101",
+     "target": "1793900000102",
+     "sourceHandle": "source",
+     "targetHandle": "target",
+     "type": "custom",
+     "zIndex": 0,
+     "selected": false,
+     "data": {
+      "sourceType": "code",
+      "targetType": "if-else",
+      "isInIteration": false,
+      "isInLoop": false,
+      "iteration_id": null,
+      "loop_id": null
+     }
+    },
+    {
+     "id": "1793900000102-true-1793900000103",
+     "source": "1793900000102",
+     "target": "1793900000103",
+     "sourceHandle": "true",
+     "targetHandle": "target",
+     "type": "custom",
+     "zIndex": 0,
+     "selected": false,
+     "data": {
+      "sourceType": "if-else",
+      "targetType": "answer",
+      "isInIteration": false,
+      "isInLoop": false,
+      "iteration_id": null,
+      "loop_id": null
+     }
+    },
+    {
+     "id": "1793900000102-false-1793900000110",
+     "source": "1793900000102",
+     "target": "1793900000110",
+     "sourceHandle": "false",
+     "targetHandle": "target",
+     "type": "custom",
+     "zIndex": 0,
+     "selected": false,
+     "data": {
+      "sourceType": "if-else",
+      "targetType": "if-else",
+      "isInIteration": false,
+      "isInLoop": false,
+      "iteration_id": null,
+      "loop_id": null
+     }
+    },
+    {
+     "id": "1793900000110-symptom-1793900000121",
+     "source": "1793900000110",
+     "target": "1793900000121",
+     "sourceHandle": "symptom",
+     "targetHandle": "target",
+     "type": "custom",
+     "zIndex": 0,
+     "selected": false,
+     "data": {
+      "sourceType": "if-else",
+      "targetType": "parameter-extractor",
+      "isInIteration": false,
+      "isInLoop": false,
+      "iteration_id": null,
+      "loop_id": null
+     }
+    },
+    {
+     "id": "1793900000110-info-1793900000151",
+     "source": "1793900000110",
+     "target": "1793900000151",
+     "sourceHandle": "info",
+     "targetHandle": "target",
+     "type": "custom",
+     "zIndex": 0,
+     "selected": false,
+     "data": {
+      "sourceType": "if-else",
+      "targetType": "knowledge-retrieval",
+      "isInIteration": false,
+      "isInLoop": false,
+      "iteration_id": null,
+      "loop_id": null
+     }
+    },
+    {
+     "id": "1793900000110-handoff-1793900000161",
+     "source": "1793900000110",
+     "target": "1793900000161",
+     "sourceHandle": "handoff",
+     "targetHandle": "target",
+     "type": "custom",
+     "zIndex": 0,
+     "selected": false,
+     "data": {
+      "sourceType": "if-else",
+      "targetType": "answer",
+      "isInIteration": false,
+      "isInLoop": false,
+      "iteration_id": null,
+      "loop_id": null
+     }
+    },
+    {
+     "id": "1793900000110-false-1793900000111",
+     "source": "1793900000110",
+     "target": "1793900000111",
+     "sourceHandle": "false",
+     "targetHandle": "target",
+     "type": "custom",
+     "zIndex": 0,
+     "selected": false,
+     "data": {
+      "sourceType": "if-else",
+      "targetType": "question-classifier",
+      "isInIteration": false,
+      "isInLoop": false,
+      "iteration_id": null,
+      "loop_id": null
+     }
+    },
+    {
+     "id": "1793900000111-3f1c1a6e-0001-4a00-9000-00000000c001-1793900000121",
+     "source": "1793900000111",
+     "target": "1793900000121",
+     "sourceHandle": "3f1c1a6e-0001-4a00-9000-00000000c001",
+     "targetHandle": "target",
+     "type": "custom",
+     "zIndex": 0,
+     "selected": false,
+     "data": {
+      "sourceType": "question-classifier",
+      "targetType": "parameter-extractor",
+      "isInIteration": false,
+      "isInLoop": false,
+      "iteration_id": null,
+      "loop_id": null
+     }
+    },
+    {
+     "id": "1793900000111-3f1c1a6e-0001-4a00-9000-00000000c002-1793900000151",
+     "source": "1793900000111",
+     "target": "1793900000151",
+     "sourceHandle": "3f1c1a6e-0001-4a00-9000-00000000c002",
+     "targetHandle": "target",
+     "type": "custom",
+     "zIndex": 0,
+     "selected": false,
+     "data": {
+      "sourceType": "question-classifier",
+      "targetType": "knowledge-retrieval",
+      "isInIteration": false,
+      "isInLoop": false,
+      "iteration_id": null,
+      "loop_id": null
+     }
+    },
+    {
+     "id": "1793900000111-3f1c1a6e-0001-4a00-9000-00000000c003-1793900000161",
+     "source": "1793900000111",
+     "target": "1793900000161",
+     "sourceHandle": "3f1c1a6e-0001-4a00-9000-00000000c003",
+     "targetHandle": "target",
+     "type": "custom",
+     "zIndex": 0,
+     "selected": false,
+     "data": {
+      "sourceType": "question-classifier",
+      "targetType": "answer",
+      "isInIteration": false,
+      "isInLoop": false,
+      "iteration_id": null,
+      "loop_id": null
+     }
+    },
+    {
+     "id": "1793900000121-source-1793900000122",
+     "source": "1793900000121",
+     "target": "1793900000122",
+     "sourceHandle": "source",
+     "targetHandle": "target",
+     "type": "custom",
+     "zIndex": 0,
+     "selected": false,
+     "data": {
+      "sourceType": "parameter-extractor",
+      "targetType": "code",
+      "isInIteration": false,
+      "isInLoop": false,
+      "iteration_id": null,
+      "loop_id": null
+     }
+    },
+    {
+     "id": "1793900000122-source-1793900000123",
+     "source": "1793900000122",
+     "target": "1793900000123",
+     "sourceHandle": "source",
+     "targetHandle": "target",
+     "type": "custom",
+     "zIndex": 0,
+     "selected": false,
+     "data": {
+      "sourceType": "code",
+      "targetType": "assigner",
+      "isInIteration": false,
+      "isInLoop": false,
+      "iteration_id": null,
+      "loop_id": null
+     }
+    },
+    {
+     "id": "1793900000123-source-1793900000124",
+     "source": "1793900000123",
+     "target": "1793900000124",
+     "sourceHandle": "source",
+     "targetHandle": "target",
+     "type": "custom",
+     "zIndex": 0,
+     "selected": false,
+     "data": {
+      "sourceType": "assigner",
+      "targetType": "if-else",
+      "isInIteration": false,
+      "isInLoop": false,
+      "iteration_id": null,
+      "loop_id": null
+     }
+    },
+    {
+     "id": "1793900000124-true-1793900000141",
+     "source": "1793900000124",
+     "target": "1793900000141",
+     "sourceHandle": "true",
+     "targetHandle": "target",
+     "type": "custom",
+     "zIndex": 0,
+     "selected": false,
+     "data": {
+      "sourceType": "if-else",
+      "targetType": "knowledge-retrieval",
+      "isInIteration": false,
+      "isInLoop": false,
+      "iteration_id": null,
+      "loop_id": null
+     }
+    },
+    {
+     "id": "1793900000124-false-1793900000131",
+     "source": "1793900000124",
+     "target": "1793900000131",
+     "sourceHandle": "false",
+     "targetHandle": "target",
+     "type": "custom",
+     "zIndex": 0,
+     "selected": false,
+     "data": {
+      "sourceType": "if-else",
+      "targetType": "llm",
+      "isInIteration": false,
+      "isInLoop": false,
+      "iteration_id": null,
+      "loop_id": null
+     }
+    },
+    {
+     "id": "1793900000131-source-1793900000133",
+     "source": "1793900000131",
+     "target": "1793900000133",
+     "sourceHandle": "source",
+     "targetHandle": "target",
+     "type": "custom",
+     "zIndex": 0,
+     "selected": false,
+     "data": {
+      "sourceType": "llm",
+      "targetType": "code",
+      "isInIteration": false,
+      "isInLoop": false,
+      "iteration_id": null,
+      "loop_id": null
+     }
+    },
+    {
+     "id": "1793900000133-source-1793900000132",
+     "source": "1793900000133",
+     "target": "1793900000132",
+     "sourceHandle": "source",
+     "targetHandle": "target",
+     "type": "custom",
+     "zIndex": 0,
+     "selected": false,
+     "data": {
+      "sourceType": "code",
+      "targetType": "answer",
+      "isInIteration": false,
+      "isInLoop": false,
+      "iteration_id": null,
+      "loop_id": null
+     }
+    },
+    {
+     "id": "1793900000141-source-1793900000142",
+     "source": "1793900000141",
+     "target": "1793900000142",
+     "sourceHandle": "source",
+     "targetHandle": "target",
+     "type": "custom",
+     "zIndex": 0,
+     "selected": false,
+     "data": {
+      "sourceType": "knowledge-retrieval",
+      "targetType": "llm",
+      "isInIteration": false,
+      "isInLoop": false,
+      "iteration_id": null,
+      "loop_id": null
+     }
+    },
+    {
+     "id": "1793900000142-source-1793900000143",
+     "source": "1793900000142",
+     "target": "1793900000143",
+     "sourceHandle": "source",
+     "targetHandle": "target",
+     "type": "custom",
+     "zIndex": 0,
+     "selected": false,
+     "data": {
+      "sourceType": "llm",
+      "targetType": "code",
+      "isInIteration": false,
+      "isInLoop": false,
+      "iteration_id": null,
+      "loop_id": null
+     }
+    },
+    {
+     "id": "1793900000143-source-1793900000144",
+     "source": "1793900000143",
+     "target": "1793900000144",
+     "sourceHandle": "source",
+     "targetHandle": "target",
+     "type": "custom",
+     "zIndex": 0,
+     "selected": false,
+     "data": {
+      "sourceType": "code",
+      "targetType": "answer",
+      "isInIteration": false,
+      "isInLoop": false,
+      "iteration_id": null,
+      "loop_id": null
+     }
+    },
+    {
+     "id": "1793900000151-source-1793900000152",
+     "source": "1793900000151",
+     "target": "1793900000152",
+     "sourceHandle": "source",
+     "targetHandle": "target",
+     "type": "custom",
+     "zIndex": 0,
+     "selected": false,
+     "data": {
+      "sourceType": "knowledge-retrieval",
+      "targetType": "llm",
+      "isInIteration": false,
+      "isInLoop": false,
+      "iteration_id": null,
+      "loop_id": null
+     }
+    },
+    {
+     "id": "1793900000152-source-1793900000153",
+     "source": "1793900000152",
+     "target": "1793900000153",
+     "sourceHandle": "source",
+     "targetHandle": "target",
+     "type": "custom",
+     "zIndex": 0,
+     "selected": false,
+     "data": {
+      "sourceType": "llm",
+      "targetType": "answer",
+      "isInIteration": false,
+      "isInLoop": false,
+      "iteration_id": null,
+      "loop_id": null
+     }
+    }
+   ],
+   "viewport": {
+    "x": 20,
+    "y": 60,
+    "zoom": 0.55
+   }
+  }
+ }
+}

@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>就诊记录 - 宠物医院管理系统</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .diag { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🏥 宠物医院管理系统</h1>
+        <div class="user-info">
+            <span>👤 <span id="userName"></span></span>
+            <span class="logout">退出登录</span>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="sidebar" id="sidebar"></div>
+
+        <div class="main">
+            <div class="toolbar">
+                <div class="toolbar-left">
+                    <button class="btn btn-primary" id="addBtn">➕ 新增就诊记录</button>
+                </div>
+                <div class="toolbar-right">
+                    <input type="text" class="search-box" id="searchInput" placeholder="🔍 搜索宠物 / 主人 / 诊断">
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>就诊时间</th>
+                                <th>宠物</th>
+                                <th>主人</th>
+                                <th>医生</th>
+                                <th>诊断结果</th>
+                                <th>诊疗费</th>
+                                <th>账单</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recordTable"></tbody>
+                    </table>
+                </div>
+                <div class="pager" id="pager"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="recordModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modalTitle">新增就诊记录</h3>
+                <span class="close-btn" data-close>&times;</span>
+            </div>
+            <input type="hidden" id="recordId">
+            <input type="hidden" id="appointmentId">
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="req" for="petId">宠物</label>
+                    <select id="petId"></select>
+                </div>
+                <div class="form-group">
+                    <label for="doctorId">接诊医生</label>
+                    <select id="doctorId"></select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="req" for="diagnose">诊断结果</label>
+                <textarea id="diagnose" rows="3" placeholder="如：急性肠胃炎，建议输液观察" maxlength="2000"></textarea>
+            </div>
+            <div class="form-group">
+                <label for="medUsed">用药清单</label>
+                <input type="text" id="medUsed" placeholder="如：阿莫西林 2 盒、益生菌 1 袋" maxlength="200">
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="totalFee">诊疗费用（元）</label>
+                    <input type="number" id="totalFee" step="0.01" min="0" value="0">
+                    <div class="hint">开账单时会自动带出这个金额</div>
+                </div>
+                <div class="form-group">
+                    <label for="treatTime">就诊时间</label>
+                    <input type="datetime-local" id="treatTime">
+                </div>
+            </div>
+            <button class="btn btn-primary" id="saveBtn" style="width:100%;margin-top:6px">保 存</button>
+        </div>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script>
+        if (!App.initPage('records')) throw new Error('未登录');
+
+        let allRecords = [];
+        let allPets = [];
+
+        function render(data) {
+            const tbody = document.getElementById('recordTable');
+            if (!data.length) { App.renderEmpty(tbody, 9, '暂无就诊记录'); return; }
+            tbody.innerHTML = data.map(r => `
+                <tr>
+                    <td>${r.id}</td>
+                    <td>${App.fmtDateTime(r.treat_time)}</td>
+                    <td>${App.escapeHtml(r.pet_name || '-')}</td>
+                    <td>${App.escapeHtml(r.owner_name || '-')}</td>
+                    <td>${App.escapeHtml(r.doctor_name || '未指定')}</td>
+                    <td class="diag" title="${App.escapeHtml(r.diagnose || '')}">${App.escapeHtml(r.diagnose || '-')}</td>
+                    <td>${App.money(r.total_fee)}</td>
+                    <td>${Number(r.bill_count) > 0
+                        ? `<span class="badge badge-success">已开单 ${r.bill_count}</span>`
+                        : '<span class="badge badge-warning">未开单</span>'}</td>
+                    <td class="actions">
+                        <button class="btn-sm btn-primary" data-bill="${r.id}" data-fee="${Number(r.total_fee) || 0}">开账单</button>
+                        <button class="btn-sm btn-warning" data-edit="${r.id}">编辑</button>
+                        <button class="btn-sm btn-danger" data-del="${r.id}">删除</button>
+                    </td>
+                </tr>`).join('');
+
+            tbody.querySelectorAll('[data-edit]').forEach(b =>
+                b.addEventListener('click', () => openEdit(Number(b.dataset.edit))));
+            tbody.querySelectorAll('[data-del]').forEach(b =>
+                b.addEventListener('click', () => removeRecord(Number(b.dataset.del))));
+            tbody.querySelectorAll('[data-bill]').forEach(b =>
+                b.addEventListener('click', () => {
+                    location.href = `bills.html?record_id=${b.dataset.bill}&treatment_fee=${b.dataset.fee}`;
+                }));
+        }
+
+        let page = 1;
+        let keyword = '';
+
+        async function load() {
+            try {
+                const qs = new URLSearchParams({ page: String(page), pageSize: '20' });
+                if (keyword) qs.set('q', keyword);
+                const res = await App.api('/records?' + qs.toString());
+                allRecords = res.rows;
+                render(res.rows);
+                App.renderPager(document.getElementById('pager'), res, p => { page = p; load(); });
+            } catch (err) {
+                App.toast('加载失败：' + err.message, 'error');
+            }
+        }
+
+        // 770 条记录不可能全量渲染，搜索交给后端
+        let searchTimer = null;
+        function filter() {
+            keyword = document.getElementById('searchInput').value.trim();
+            page = 1;
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(load, 250);
+        }
+
+        async function loadOptions() {
+            try {
+                const res = await Promise.all([App.api('/pets?pageSize=0'), App.api('/doctors')]);
+                allPets = res[0].rows;
+                const doctors = res[1];
+                document.getElementById('petId').innerHTML = allPets.length
+                    ? allPets.map(p => `<option value="${p.id}">${App.escapeHtml(p.pet_name)}（${App.escapeHtml(p.owner_name || '无主人')}）</option>`).join('')
+                    : '<option value="">请先添加宠物</option>';
+                document.getElementById('doctorId').innerHTML = '<option value="">暂不指定</option>' +
+                    doctors.map(d => `<option value="${d.id}">${App.escapeHtml(d.doc_name)}</option>`).join('');
+            } catch (err) {
+                App.toast('下拉选项加载失败：' + err.message, 'error');
+            }
+        }
+
+        function openAdd(prefill) {
+            if (!allPets.length) { App.toast('请先在「宠物管理」中添加宠物', 'warning'); return; }
+            document.getElementById('modalTitle').textContent = prefill && prefill.appointment_id
+                ? '由预约创建就诊记录' : '新增就诊记录';
+            document.getElementById('recordId').value = '';
+            document.getElementById('appointmentId').value = prefill && prefill.appointment_id || '';
+            document.getElementById('diagnose').value = '';
+            document.getElementById('medUsed').value = '';
+            document.getElementById('totalFee').value = '0';
+            document.getElementById('treatTime').value = App.toLocalInput();
+            if (prefill && prefill.pet_id) document.getElementById('petId').value = prefill.pet_id;
+            if (prefill && prefill.doc_id) document.getElementById('doctorId').value = prefill.doc_id;
+            App.openModal('recordModal');
+            document.getElementById('diagnose').focus();
+        }
+
+        function openEdit(id) {
+            const r = allRecords.find(x => x.id === id);
+            if (!r) return;
+            document.getElementById('modalTitle').textContent = '编辑就诊记录';
+            document.getElementById('recordId').value = r.id;
+            document.getElementById('appointmentId').value = '';
+            document.getElementById('petId').value = r.pet_id;
+            document.getElementById('doctorId').value = r.doc_id || '';
+            document.getElementById('diagnose').value = r.diagnose || '';
+            document.getElementById('medUsed').value = r.med_used || '';
+            document.getElementById('totalFee').value = Number(r.total_fee) || 0;
+            document.getElementById('treatTime').value = App.toLocalInput(r.treat_time);
+            document.getElementById('petId').disabled = true;
+            App.openModal('recordModal');
+        }
+
+        async function save() {
+            const id = document.getElementById('recordId').value;
+            const body = {
+                pet_id: document.getElementById('petId').value,
+                doc_id: document.getElementById('doctorId').value || null,
+                diagnose: document.getElementById('diagnose').value.trim(),
+                med_used: document.getElementById('medUsed').value.trim(),
+                total_fee: document.getElementById('totalFee').value || 0,
+                treat_time: document.getElementById('treatTime').value
+            };
+            const appointmentId = document.getElementById('appointmentId').value;
+            if (appointmentId) body.appointment_id = appointmentId;
+            if (!body.pet_id) { App.toast('请选择宠物', 'warning'); return; }
+            if (!body.diagnose) { App.toast('请填写诊断结果', 'warning'); return; }
+
+            const btn = document.getElementById('saveBtn');
+            btn.disabled = true;
+            try {
+                const r = id
+                    ? await App.api('/records/' + id, { method: 'PUT', body })
+                    : await App.api('/records', { method: 'POST', body });
+                App.toast(r.msg || '保存成功', 'success');
+                App.closeModal('recordModal');
+                load();
+            } catch (err) {
+                App.toast(err.message, 'error');
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        async function removeRecord(id) {
+            if (!confirm(`确定删除就诊记录 #${id}？关联的未收款账单会一并删除。`)) return;
+            try {
+                const r = await App.api('/records/' + id, { method: 'DELETE' });
+                App.toast(r.msg || '删除成功', 'success');
+                load();
+            } catch (err) {
+                App.toast('删除失败：' + err.message, 'error');
+            }
+        }
+
+        document.getElementById('addBtn').addEventListener('click', () => openAdd(null));
+        document.getElementById('saveBtn').addEventListener('click', save);
+        document.getElementById('searchInput').addEventListener('input', filter);
+        document.querySelectorAll('[data-close]').forEach(el =>
+            el.addEventListener('click', () => {
+                document.getElementById('petId').disabled = false;
+                App.closeModal('recordModal');
+            }));
+
+        (async function init() {
+            await loadOptions();
+            await load();
+            // 从预约页「转就诊」跳转过来时自动打开表单
+            const q = new URLSearchParams(location.search);
+            if (q.get('pet_id')) {
+                openAdd({
+                    pet_id: q.get('pet_id'),
+                    doc_id: q.get('doc_id'),
+                    appointment_id: q.get('appointment_id')
+                });
+            }
+        })();
+    </script>
+</body>
+</html>
