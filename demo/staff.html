@@ -129,10 +129,23 @@
             });
         });
 
-        // 已登录直接进对应端
-        if (localStorage.getItem('token')) {
-            location.href = localStorage.getItem('role') === '主人' ? 'portal.html' : 'dashboard.html';
-        }
+        // 只有员工登录态才直接进后台。
+        // 主人登录态不能顶掉这个页面：否则从入口点「员工后台」会被弹到主人端，看起来像走错了门。
+        (function boot() {
+            var tk = localStorage.getItem('token');
+            var kind = localStorage.getItem('kind');
+            var role = localStorage.getItem('role');
+
+            if (tk && (kind === 'staff' || (role && role !== '主人'))) {
+                location.href = 'dashboard.html';
+                return;
+            }
+            if (tk && role === '主人') {
+                // 用灰色提示而不是报错：这不是出错，只是浏览器里还留着主人登录态
+                errEl.style.color = '#95a5a6';
+                errEl.textContent = '检测到主人登录态（' + (localStorage.getItem('name') || '主人') + '），直接登录员工账号即可切换';
+            }
+        })();
     </script>
 </body>
 </html>
