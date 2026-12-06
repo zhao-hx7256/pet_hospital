@@ -79,7 +79,6 @@ async function main() {
             console.log(`  ${k}: 跳过（${e.message}）`);
         }
     }
-    out.display = await call('/api/queue/display');
     out.snapshot = await call('/api/ai/snapshot', { token: tk });
 
     // ---- 主人端（张伟）----

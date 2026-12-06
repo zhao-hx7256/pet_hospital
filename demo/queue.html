@@ -31,7 +31,6 @@
                 <div class="toolbar-left">
                     <button class="btn btn-primary" id="checkinBtn">🎫 签到取号</button>
                     <button class="btn" id="refreshBtn">🔄 刷新</button>
-                    <button class="btn" id="screenBtn">📺 打开叫号大屏</button>
                 </div>
                 <div class="toolbar-right">
                     <span class="q-hint" id="todayInfo">今天 -</span>
@@ -209,9 +208,6 @@
         });
 
         $('refreshBtn').addEventListener('click', function () { load(); App.toast('已刷新'); });
-        $('screenBtn').addEventListener('click', function () {
-            window.open('display.html', 'queueScreen', 'width=1280,height=760');
-        });
 
         $('autoRefresh').addEventListener('change', function () {
             if (this.checked) startAuto(); else stopAuto();

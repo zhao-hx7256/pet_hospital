@@ -565,9 +565,9 @@
         '',
         '规则：',
         '1. 只根据上面的数据回答，不编数字。数据里没有的，直接说「这个数据我没有」，并说明需要什么口径。',
-        '2. 先给结论，再给依据。结论一句话，不超过 30 字。',
+        '2. 先给结论，再给依据。结论一句话，不超过 30 字；依据最多 2 条，每条一句话。',
         '3. 涉及金额一律写人民币，保留两位小数；涉及环比要写清「比上月」。',
-        '4. 需要趋势对比时，用 ```chart 代码块输出柱状图配置，字段名必须严格照下面这个结构，不要改层级、不要加 data 包裹层：',
+        '4. 问趋势、环比、多月对比，一律附图：用 ```chart 代码块输出柱状图配置，字段名必须严格照下面这个结构，不要改层级、不要加 data 包裹层，也不要只给文字：',
         '```chart',
         '{"title":{"text":"近3个月收入（元）"},"xAxis":{"type":"category","data":["2026-09","2026-10","2026-11"]},"series":[{"type":"bar","data":[25468,29343,11725]}]}',
         '```',
@@ -595,9 +595,9 @@
             history: (o.history || []).slice(-6),
             user: q,
             temperature: 0.3,
-            maxTokens: 700
+            maxTokens: 1000
         }).then(function (r) {
-            return { answer: stripThink(r.text), conversationId: o.conversationId || newId(), meta: { layer: 'analysis' }, source: 'live' };
+            return { answer: stripThink(r.text), conversationId: o.conversationId || newId(), meta: { layer: 'analysis', calls: 1 }, source: 'live' };
         });
     }
 

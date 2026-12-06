@@ -31,7 +31,6 @@
         medicines: clone(rowsOf(D.lists.medicines)),
         bills: clone(rowsOf(D.lists.bills)),
         portal: clone(D.portal),
-        display: clone(D.display),
         queueToday: clone(D.queueToday)
     };
 
@@ -273,31 +272,6 @@
         };
     }
 
-    /* ---------------- 叫号状态在内存里流转 ---------------- */
-    function recomputeDisplay() {
-        var rows = db.queueToday.rows || [];
-        // 队列行里没有医生姓名时，回落到快照里已有的映射，避免大屏少一行字
-        var docMap = {};
-        ((D.display && D.display.calling) || []).forEach(function (c) { docMap[c.ticketNo] = c.doctor; });
-        var calling = rows.filter(function (r) { return r.status === '叫号中'; });
-        var waiting = rows.filter(function (r) { return r.status === '等待'; });
-        var finished = rows.filter(function (r) { return r.status === '完成'; });
-        db.display = {
-            date: db.queueToday.date,
-            time: new Date().toTimeString().slice(0, 5),
-            calling: calling.map(function (r) {
-                return {
-                    ticketNo: r.ticket_no, room: r.room,
-                    doctor: r.doctor_name || docMap[r.ticket_no] || '', petName: r.pet_name || ''
-                };
-            }),
-            waitingTotal: waiting.length,
-            finishedToday: finished.length,
-            eta: waiting.length * (db.queueToday.avgMinutes || 15),
-            next: waiting.slice(0, 4).map(function (r) { return r.ticket_no; })
-        };
-    }
-
     /* ---------------- 路由 ---------------- */
     async function route(url, init) {
         var p = url.pathname.replace(/^\/api/, '');
@@ -389,7 +363,6 @@
         }
 
         /* ---- 叫号 ---- */
-        if (p === '/queue/display') { if (!db.display) recomputeDisplay(); return json(db.display); }
         if (p === '/queue/today') return json(db.queueToday);
         if (p === '/queue/board') return json(D.queueBoard);
         if (p === '/queue/checkin') {
@@ -403,7 +376,6 @@
             };
             db.queueToday.rows.push(row);
             db.queueToday.waiting = db.queueToday.rows.filter(function (r) { return r.status === '等待'; }).length;
-            recomputeDisplay();
             return json(row);
         }
         var act = p.match(/^\/queue\/(\d+)\/(call|skip|complete)$/);
@@ -414,7 +386,6 @@
                 if (act[2] === 'call') target.called_at = new Date().toISOString();
             }
             db.queueToday.waiting = db.queueToday.rows.filter(function (r) { return r.status === '等待'; }).length;
-            recomputeDisplay();
             return json(okBody());
         }
 
@@ -454,8 +425,6 @@
         return json({ error: '演示环境未包含该接口：' + method + ' ' + p }, 404);
     }
 
-    if (db.queueToday && db.queueToday.rows && db.queueToday.rows.length) recomputeDisplay();
-
     /* ---------------- 安装：拦下 /api/* ---------------- */
     var rawFetch = window.fetch.bind(window);
     window.fetch = function (input, init) {
@@ -475,10 +444,10 @@
         el.innerHTML = '<button type="button" id="demo-badge-btn">在线演示 ⓘ</button>'
             + '<div id="demo-badge-body"><b>数据为真实运行快照</b>'
             + '<span>AI 回复为实录回放，写操作仅在本页生效。</span>'
-            + '<a href="index.html">返回入口 →</a><a href="portfolio.html">设计与复盘 →</a></div>';
+            + '<a href="index.html">返回入口 →</a><a href="dify.html">两个 Dify 工作流 →</a></div>';
         // 收起态只占一个小胶囊，避免挡住页面右下角的「智能导诊」按钮
         el.setAttribute('style', [
-            'position:fixed', 'left:16px', /display\.html$/.test(location.pathname) ? 'bottom:56px' : 'bottom:16px', 'z-index:99999',
+            'position:fixed', 'left:16px', 'bottom:16px', 'z-index:99999',
             'font:12px/1.6 "Microsoft YaHei",sans-serif',
             'background:rgba(8,63,59,.94)', 'color:#E8F3F1',
             'border-radius:10px', 'box-shadow:0 6px 24px rgba(0,0,0,.22)',

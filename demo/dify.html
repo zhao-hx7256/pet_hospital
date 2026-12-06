@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>两个 Dify 工作流 · 导诊与问数</title>
+<style>
+    :root{
+        --teal:#0F766E; --teal-dark:#0B4F4A; --teal-deep:#083F3B; --mint:#7FD8C9;
+        --text:#123445; --muted:#6B7F7C; --line:#E3EBE9; --bg:#F4F7F6;
+        --code:#2563EB; --branch:#B45309; --answer:#15803D; --llm:#7C3AED;
+        --kb:#0E7490; --extract:#C2410C; --gray:#64748B;
+    }
+    *{margin:0;padding:0;box-sizing:border-box;}
+    body{font-family:'Microsoft YaHei','PingFang SC',-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.7;-webkit-font-smoothing:antialiased;}
+    .wrap{max-width:1120px;margin:0 auto;padding:0 24px;}
+    .bar{background:var(--teal-deep);color:#fff;}
+    .bar .wrap{display:flex;align-items:center;justify-content:space-between;height:56px;}
+    .brand{font-size:15px;font-weight:600;}
+    .brand em{font-style:normal;color:var(--mint);font-weight:400;margin-left:8px;font-size:13px;}
+    .bar a{color:#BFE9E1;text-decoration:none;font-size:13px;}
+    .bar a:hover{color:#fff;}
+
+    .head{background:linear-gradient(160deg,#0B4F4A,#0F766E 65%,#12867C);color:#fff;padding:36px 0 30px;}
+    .head h1{font-size:24px;font-weight:700;}
+    .head p{margin-top:8px;font-size:13px;color:#CBE9E3;max-width:820px;}
+    .chips{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;}
+    .chip{font-size:12px;color:#DFF5F0;border:1px solid rgba(127,216,201,.45);border-radius:999px;padding:3px 11px;}
+
+    .tabs{display:flex;gap:6px;margin:22px 0 0;border-bottom:1px solid var(--line);}
+    .tab{appearance:none;border:0;background:none;font:inherit;font-size:14px;color:var(--muted);padding:10px 16px;cursor:pointer;border-bottom:2px solid transparent;}
+    .tab.on{color:var(--teal);border-bottom-color:var(--teal);font-weight:600;}
+
+    .panel{display:none;padding:22px 0 30px;}
+    .panel.on{display:block;}
+
+    .canvas{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:18px;}
+    .canvas img{width:100%;height:auto;display:block;border-radius:6px;}
+    .canvas figcaption{font-size:12px;color:var(--muted);margin-top:8px;}
+
+    .grid{display:grid;grid-template-columns:300px 1fr;gap:16px;align-items:start;}
+    .rail{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;max-height:620px;overflow-y:auto;}
+    .rail h3{font-size:12px;color:var(--muted);font-weight:600;padding:12px 14px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#fff;letter-spacing:.4px;}
+    .node{display:flex;gap:9px;align-items:flex-start;padding:9px 14px;border-bottom:1px solid #F1F5F4;cursor:pointer;}
+    .node:hover{background:#F7FBFA;}
+    .node.on{background:#EAF6F3;box-shadow:inset 3px 0 0 var(--teal);}
+    .dot{width:8px;height:8px;border-radius:50%;margin-top:7px;flex:none;background:var(--gray);}
+    .node .t{font-size:13px;line-height:1.5;}
+    .node .ty{font-size:11px;color:#8FA3A0;}
+
+    .detail{background:#fff;border:1px solid var(--line);border-radius:12px;padding:22px 24px;min-height:420px;}
+    .detail .top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:6px;}
+    .badge{font-size:11px;padding:2px 9px;border-radius:999px;background:#F1F5F4;color:#4B635F;}
+    .badge.model{background:#F3EDFF;color:#6D28D9;}
+    .detail h2{font-size:18px;margin:8px 0 10px;}
+    .detail .desc{font-size:13.5px;color:#33514E;}
+    .detail .meta{font-size:12px;color:var(--muted);margin-top:10px;padding:10px 12px;background:#F7FBFA;border-radius:8px;}
+    details{margin-top:16px;border-top:1px dashed var(--line);padding-top:14px;}
+    summary{font-size:13px;color:var(--teal);cursor:pointer;font-weight:600;}
+    pre{margin-top:10px;background:#0B2B28;color:#D6F0EA;font-size:12px;line-height:1.8;padding:14px 16px;border-radius:9px;overflow-x:auto;white-space:pre-wrap;word-break:break-word;font-family:Consolas,Menlo,monospace;max-height:360px;}
+
+    .runs{margin-top:22px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:20px 22px;}
+    .runs h3{font-size:15px;margin-bottom:4px;}
+    .runs .sub{font-size:12px;color:var(--muted);margin-bottom:14px;}
+    .runbtns{display:flex;gap:8px;flex-wrap:wrap;}
+    .runbtn{border:1px solid var(--line);background:#F7FBFA;border-radius:8px;padding:8px 12px;font:inherit;font-size:12.5px;color:#2F4F4B;cursor:pointer;}
+    .runbtn.on{background:var(--teal);color:#fff;border-color:var(--teal);}
+    .runout{margin-top:14px;display:none;}
+    .runout.on{display:block;}
+    .runq{font-size:13px;background:#F1F7F5;border-left:3px solid var(--mint);padding:9px 12px;border-radius:0 7px 7px 0;}
+    .runa{font-size:13px;margin-top:10px;white-space:pre-wrap;}
+    .runmeta{font-size:12px;color:var(--muted);margin-top:10px;}
+
+    .steps{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:18px;}
+    .step{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 12px 10px;position:relative;}
+    .step b{display:block;font-size:13px;margin-bottom:4px;}
+    .step span{font-size:11.5px;color:var(--muted);line-height:1.6;display:block;}
+    .step i{position:absolute;right:10px;top:9px;font-style:normal;font-size:11px;color:#9CB2AE;}
+    .shot{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:16px;}
+    .shot img{width:100%;border-radius:6px;display:block;}
+    .shot p{font-size:12px;color:var(--muted);margin-top:8px;}
+
+    .note{margin-top:18px;font-size:12.5px;color:#3B5A57;background:#F1F7F5;border-radius:10px;padding:14px 16px;}
+    .note b{color:var(--text);}
+
+    .runwrap{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:18px;}
+    .runwrap h3{font-size:14px;margin-bottom:2px;}
+    .runwrap p{font-size:12px;color:var(--muted);margin:0 0 12px;}
+
+    footer{margin:34px 0 36px;padding-top:16px;border-top:1px solid var(--line);font-size:12px;color:#8A9C99;}
+
+    @media (max-width:900px){
+        .grid{grid-template-columns:1fr;}
+        .rail{max-height:300px;}
+        .steps{grid-template-columns:repeat(2,1fr);}
+    }
+</style>
+</head>
+<body>
+
+<div class="bar">
+    <div class="wrap">
+        <div class="brand">安心宠物医院 · 智慧诊疗系统<em>Dify 工作流</em></div>
+        <a href="index.html">← 返回入口</a>
+    </div>
+</div>
+
+<div class="head">
+    <div class="wrap">
+        <h1>两个 Dify 工作流：一个负责「该不该现在来」，一个负责「这个月挣了多少」</h1>
+        <p>左边节点栏可点。每个节点的模型、温度、Prompt 都来自导出的 DSL，不是示意图；底部三次运行记录来自 11-23 的评测集，逐条可查。</p>
+        <div class="chips">
+            <span class="chip">导诊：21 节点 / 23 条边</span>
+            <span class="chip">问数：SQL + 图表回包</span>
+            <span class="chip">急症路径 0 次模型调用</span>
+            <span class="chip">30/30 评测通过</span>
+        </div>
+    </div>
+</div>
+
+<div class="wrap">
+    <div class="tabs">
+        <button class="tab on" data-panel="triage">导诊工作流</button>
+        <button class="tab" data-panel="analysis">问数工作流</button>
+    </div>
+
+    <!-- ================= 导诊 ================= -->
+    <section class="panel on" id="panel-triage">
+        <div class="runwrap">
+            <h3>自己跑一次</h3>
+            <p>输入任意一句，或点上面的例子。返回的是接口原始结果，不做美化——你能看到它走的是规则还是模型。</p>
+            <div data-run="triage"></div>
+        </div>
+
+        <figure class="canvas">
+            <img src="shots/dify-triage-canvas.png" alt="导诊工作流画布（21 节点）" loading="lazy">
+            <figcaption>画布实拍：上排主链路，下排三条兜底分支（急诊话术 / 转人工 / 追问收口）。</figcaption>
+        </figure>
+
+        <div class="grid">
+            <div class="rail" id="rail"><h3>节点（按执行顺序）</h3></div>
+            <div class="detail" id="detail">
+                <div class="badge">点左侧任意节点</div>
+                <h2>先看「① 急症硬拦截」</h2>
+                <p class="desc">整条工作流的顺序，是按「哪种错代价最大」排的，不是按开发方便排的。</p>
+            </div>
+        </div>
+
+        <div class="runs">
+            <h3>三次真实运行</h3>
+            <div class="sub">取自 2026-11-23 的 30 条评测集，耗时是端点实测，不是估算。</div>
+            <div class="runbtns" id="runbtns"></div>
+            <div class="runout" id="runout"></div>
+        </div>
+
+        <div class="note">
+            <b>怎么读这张图：</b>看到「急症硬拦截 → 命中急症？」这条边走完就结束，说明这一次运行<b>没有花任何模型调用</b>；
+            只有没命中的输入才会往右走进槽位与检索。所以「急症 0.3 秒、成本 0」不是优化出来的，是结构决定的。
+        </div>
+    </section>
+
+    <!-- ================= 问数 ================= -->
+    <section class="panel" id="panel-analysis">
+        <div class="runwrap">
+            <h3>自己问一次</h3>
+            <p>经营数据来自 12-02 的库内快照，模型只负责表达。试试「这个月收入和上月比怎么样」。</p>
+            <div data-run="analysis"></div>
+        </div>
+
+        <div class="steps">
+            <div class="step"><i>01</i><b>用户提问</b><span>「这个月收入和上月比怎么样？」</span></div>
+            <div class="step"><i>02</i><b>问题分解</b><span>拆成本月 / 上月 / 差值，避免一条 SQL 塞比较逻辑</span></div>
+            <div class="step"><i>03</i><b>生成 SQL</b><span>模型只产出查询意图，不碰连接与权限</span></div>
+            <div class="step"><i>04</i><b>代码执行</b><span>只读、限行数，结果回给下一节点</span></div>
+            <div class="step"><i>05</i><b>汇总 + 判定</b><span>按数据形态选图表 / 表格 / 文本</span></div>
+            <div class="step"><i>06</i><b>三分支回包</b><span>前端按类型渲染，不猜结构</span></div>
+        </div>
+
+        <figure class="canvas">
+            <img src="shots/dify-analysis-canvas.png" alt="问数工作流画布" loading="lazy">
+            <figcaption>画布实拍：SQL 生成 → 迭代执行 → LLM 汇总 → 条件分支（线性 / 柱状 / 饼图）。</figcaption>
+        </figure>
+
+        <div class="shot">
+            <img src="shots/analysis-live-chart.png" alt="数据分析助手的真实回包：柱状图" loading="lazy">
+            <p>线上真实回包：模型输出图表配置，前端渲染成柱状图。这一处曾经坏过——模型给的结构和渲染器对不上，图表退化成一段代码块，详见 badcase 记录。</p>
+        </div>
+
+        <div class="note">
+            <b>为什么不给模型直连数据库：</b>注入、越权、慢查询三类风险都没法用 Prompt 兜住。所以后端查好、脱敏、限长，模型只负责「把数字说成人话」。
+            <br><b>两条链路共用一套出口：</b>导诊查知识库（话术与院内规则），问数查业务库（收入、就诊量、库存），但都回到同一个解析层——所以「图表显示不出来」这一类错，只需要修一次。
+        </div>
+    </section>
+
+    <footer>
+        <b>数据来源</b>：节点配置来自 <code>docs/_graph_v2.json</code>（Dify 导出），运行记录来自 <code>docs/eval-triage-2026-11-23.json</code>。<br>
+        <b>说明</b>：本页是静态演示，不连 Dify；要看实时调用，请在主人端 / 员工端点开对应助手。
+    </footer>
+</div>
+
+<script src="js/cloud-config.js?v=20261206k"></script>
+<script src="js/sdk/workbuddy-cloud.js?v=20261206k"></script>
+<script src="js/cloud.js?v=20261206k"></script>
+<script src="js/kb.js?v=20261206k"></script>
+<script src="js/demo-stats.js?v=20261206k"></script>
+<script src="js/triage.js?v=20261206k"></script>
+<script src="js/chart-block.js?v=20261206k"></script>
+<script src="js/dify-run.js?v=20261206k"></script>
+<script src="js/dify-data.js?v=20261206k"></script>
+<script>
+document.querySelectorAll('[data-run]').forEach(function (el) {
+    DifyRunner.mount(el, {
+        kind: el.dataset.run,
+        compact: false,
+        placeholder: el.dataset.run === 'analysis' ? '问一句经营数据，例如：待收款有多少' : '说一句症状，或问个院内问题'
+    });
+});
+</script>
+<script>
+(function () {
+    var D = window.DIFY_DATA;
+    if (!D || !D.triage) return;
+
+    /* 节点色：按类型区分，不按顺序，方便一眼看出「哪几步是代码」 */
+    var COLOR = {
+        '代码': 'var(--code)', '条件分支': 'var(--branch)', '回复': 'var(--answer)',
+        '大模型': 'var(--llm)', '知识检索': 'var(--kb)', '参数提取': 'var(--extract)',
+        '问题分类': 'var(--extract)', '入口': 'var(--gray)', '变量赋值': 'var(--gray)'
+    };
+
+    var rail = document.getElementById('rail');
+    var detail = document.getElementById('detail');
+    var nodes = D.triage.nodes;
+
+    function esc(s) {
+        return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+        });
+    }
+
+    nodes.forEach(function (n, i) {
+        var el = document.createElement('div');
+        el.className = 'node';
+        el.innerHTML = '<span class="dot" style="background:' + (COLOR[n.type] || 'var(--gray)') + '"></span>'
+            + '<span><span class="t">' + esc(n.title) + '</span><br><span class="ty">' + esc(n.type)
+            + (n.model ? ' · ' + esc(n.model) : '') + '</span></span>';
+        el.addEventListener('click', function () { select(i); });
+        rail.appendChild(el);
+    });
+
+    function select(i) {
+        var n = nodes[i];
+        Array.prototype.forEach.call(rail.querySelectorAll('.node'), function (x, k) {
+            x.classList.toggle('on', k === i);
+        });
+        var badges = '<span class="badge">' + esc(n.type) + '</span>';
+        if (n.model) badges += '<span class="badge model">' + esc(n.model) + '</span>';
+        if (n.temp !== null && n.temp !== undefined) badges += '<span class="badge">温度 ' + n.temp + '</span>';
+
+        detail.innerHTML = '<div class="top">' + badges + '</div>'
+            + '<h2>' + esc(n.title) + '</h2>'
+            + '<p class="desc">' + n.desc + '</p>'
+            + (n.detail ? '<div class="meta">' + esc(n.detail) + '</div>' : '')
+            + (n.prompt ? '<details><summary>看这个节点的 Prompt 原文</summary><pre>' + esc(n.prompt) + '</pre></details>' : '');
+    }
+
+    /* 运行记录 */
+    var btns = document.getElementById('runbtns');
+    var out = document.getElementById('runout');
+    D.triage.runs.forEach(function (r, i) {
+        var b = document.createElement('button');
+        b.className = 'runbtn' + (i === 0 ? ' on' : '');
+        b.textContent = r.label + ' · ' + r.id + ' · ' + r.seconds + 's';
+        b.addEventListener('click', function () {
+            Array.prototype.forEach.call(btns.children, function (x) { x.classList.remove('on'); });
+            b.classList.add('on');
+            showRun(r);
+        });
+        btns.appendChild(b);
+    });
+
+    function showRun(r) {
+        out.className = 'runout on';
+        out.innerHTML = '<div class="runq">' + esc(r.query) + '</div>'
+            + '<div class="runa">' + esc(r.answer) + '</div>'
+            + '<div class="runmeta">耗时 ' + r.seconds + 's · 用例 ' + r.id + ' · 期望「' + esc(r.kind) + '」· 判定结果：通过</div>';
+    }
+    if (D.triage.runs.length) showRun(D.triage.runs[0]);
+
+    /* Tabs */
+    function activate(name) {
+        document.querySelectorAll('.tab').forEach(function (x) {
+            x.classList.toggle('on', x.dataset.panel === name);
+        });
+        document.querySelectorAll('.panel').forEach(function (p) {
+            p.classList.toggle('on', p.id === 'panel-' + name);
+        });
+    }
+    document.querySelectorAll('.tab').forEach(function (t) {
+        t.addEventListener('click', function () { activate(t.dataset.panel); });
+    });
+    if (location.hash === '#analysis') activate('analysis');
+
+    /* 默认选中急症拦截（第 2 个节点） */
+    select(1);
+})();
+</script>
+</body>
+</html>

@@ -161,10 +161,7 @@ async function call(method, path, { token, body } = {}) {
         return bad === 0;
     })());
 
-    console.log('\n=== 7. 大屏与报表 ===');
-    const disp = await call('GET', '/api/queue/display');
-    ok('大屏免登录可访问', disp.status === 200);
-    ok('大屏不泄露个人信息', !/phone|主人|owner/i.test(JSON.stringify(disp.json)));
+    console.log('\n=== 7. 报表 ===');
     const stats = await call('GET', '/api/stats', { token: staff.token });
     ok('经营汇总可访问', stats.status === 200);
 

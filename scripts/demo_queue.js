@@ -4,7 +4,7 @@
  * 做三件事：
  *   1. 给今天补几条预约（宠物轮流分配给不同医生，服务类型在 6 个值里轮）；
  *   2. 每条预约都签到取号；
- *   3. 每位医生叫第一位，这样工作台和大屏上都能看到「正在就诊」。
+ *   3. 每位医生叫第一位，这样工作台上能看到「正在就诊」。
  *
  * 幂等：今天已经取过号的预约会跳过；「叫号中」的号票会先放回等待再重新叫，
  * 所以重复执行的结果始终是「每位医生 1 位在诊」，可以反复跑。
@@ -81,7 +81,7 @@ const SERVICES = ['挂号', '疫苗', '体检', '手术', '驱虫', '美容'];
         }
     }
 
-    // 重复执行时先把「叫号中」放回等待，避免越跑越多（大屏会挤成十几行）
+    // 重复执行时先把「叫号中」放回等待，避免越跑越多（工作台会挤成十几行）
     const [back] = await db.query(
         "UPDATE queue_ticket SET status='等待', called_at=NULL WHERE queue_date=CURDATE() AND status='叫号中'");
     if (back.affectedRows) console.log(`重置 ${back.affectedRows} 个叫号中号票`);
@@ -109,7 +109,7 @@ const SERVICES = ['挂号', '疫苗', '体检', '手术', '驱虫', '美容'];
 
     console.log(`新增预约 ${created} 条，取号 ${ticketed} 个，叫号 ${called} 位`);
     console.log(`今日号票：共 ${stat.total} 个，等待 ${stat.waiting} 个，叫号中 ${stat.calling} 个`);
-    console.log('打开 http://localhost:3000/queue.html 看工作台，display.html 看大屏');
+    console.log('打开 http://localhost:3000/queue.html 看叫号工作台');
     process.exit(0);
 })().catch(e => {
     console.error('生成失败:', e.message);

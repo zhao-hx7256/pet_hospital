@@ -5,7 +5,7 @@
  *   1. 员工登录 → 叫号工作台/今日队列可读
  *   2. 建一条今天的预约 → 签到取号 → 叫号 → 开始就诊 → 完成（预约同步置为已完成）
  *   3. 重复签到被拒
- *   4. 大屏接口免登录可访问，且不含手机号
+ *   4. 叫号工作台只对员工开放，返回里不含完整手机号
  *   5. 主人手机号 + 验证码登录（演示模式验证码由接口返回）
  *   6. 主人只能看到自己的数据；调员工接口被 403 拦下
  *   7. 主人用导诊时，身份来自 token（identified=true），不用传手机号
@@ -77,10 +77,13 @@ function todayLocal(offsetMinutes) {
     const call = await req('POST', `/api/queue/${ticketId}/call`, { token: staff, body: {} });
     check('叫号成功', call.status === 200, JSON.stringify(call.data).slice(0, 80));
 
-    const disp = await req('GET', '/api/queue/display');
-    check('大屏免登录可访问', disp.status === 200, 'HTTP ' + disp.status);
-    check('大屏显示正在叫的号', (disp.data.calling || []).some(c => c.ticketNo === ticketNo), JSON.stringify(disp.data.calling));
-    check('大屏不泄露手机号', !JSON.stringify(disp.data).match(/1[3-9]\d{9}/), JSON.stringify(disp.data).slice(0, 120));
+    const board = await req('GET', '/api/queue/board', { token: staff });
+    const boardRow = (board.data.board || []).map(g => g.calling).filter(Boolean)
+        .find(r => r.ticket_no === ticketNo);
+    check('工作台显示该号为叫号中', boardRow && boardRow.status === '叫号中', JSON.stringify(board.data).slice(0, 120));
+    check('工作台返回不含完整手机号', !JSON.stringify(board.data).match(/1[3-9]\d{9}/), JSON.stringify(board.data).slice(0, 120));
+    const boardNoAuth = await req('GET', '/api/queue/board');
+    check('工作台未登录不可访问', boardNoAuth.status === 401 || boardNoAuth.status === 403, 'HTTP ' + boardNoAuth.status);
 
     const start = await req('POST', `/api/queue/${ticketId}/start`, { token: staff, body: {} });
     check('开始就诊成功', start.status === 200, JSON.stringify(start.data).slice(0, 60));

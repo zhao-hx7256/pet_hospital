@@ -45,6 +45,15 @@
     .section-title { margin: 44px 0 6px; font-size: 18px; font-weight: 700; }
     .section-sub { color: var(--muted); font-size: 13px; margin-bottom: 20px; }
     .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+    .cards.two { grid-template-columns: repeat(2, 1fr); }
+    /* 四张卡：上排两张（各占 3 列），下排两张（各占 3 列，放得下运行器） */
+    .cards.four { grid-template-columns: repeat(6, 1fr); align-items: start; }
+    .cards.four > .card { grid-column: span 3; }
+    /* 两张下有运行器，结果高度不固定：正文不再撑满，避免中间出现大块空白 */
+    .cards.four > .card p { flex: 0 0 auto; }
+    .cards.four > .card .dr-out { margin-top: 0; }
+    .cards.four > .card .go { margin-top: 14px; }
+    .runbox { margin-top: 12px; }
     .card {
         background: #fff; border: 1px solid var(--line); border-radius: 12px;
         padding: 22px 20px 18px; display: flex; flex-direction: column;
@@ -85,7 +94,8 @@
 
     @media (max-width: 860px) {
         .metrics { grid-template-columns: repeat(2, 1fr); gap: 14px; }
-        .cards, .two { grid-template-columns: 1fr; }
+        .cards, .cards.four, .two { grid-template-columns: 1fr; }
+        .cards.four > .card { grid-column: auto; }
         .hero h1 { font-size: 23px; }
         .hero { padding: 40px 0 44px; }
     }
@@ -96,7 +106,7 @@
 <div class="bar">
     <div class="wrap">
         <div class="brand">安心宠物医院 · 智慧诊疗系统<em>在线演示</em></div>
-        <a href="portfolio.html">设计与复盘（12 章）→</a>
+        <a href="dify.html">两个 Dify 工作流 →</a>
     </div>
 </div>
 
@@ -105,7 +115,8 @@
         <h1>把微信里一句「我家猫吐了」，<br><span>变成一条分诊建议和一张预约单。</span></h1>
         <p class="lead">
             面向单体宠物医院的轻量系统：分诊 → 挂号 → 就诊 → 收费 → 复诊 一条链路闭合，
-            并在入口处放了一个会问诊的 AI 分诊台。下面三个入口都是真实界面，可直接点。
+            并在入口处放了一个会问诊的 AI 分诊台。下面两个入口都是真实界面，可直接点；
+            另有两个 Dify 工作流，可以逐节点看内部结构，也能当场跑一次。
         </p>
         <div class="metrics">
             <div class="metric"><b>52</b><span>REST 接口</span></div>
@@ -117,10 +128,10 @@
 </div>
 
 <div class="wrap">
-    <h2 class="section-title">选一个入口开始</h2>
-    <div class="section-sub">三个入口共用一套数据与 AI 能力，建议按 ① → ② → ③ 的顺序看。</div>
+    <h2 class="section-title">四个入口：两个界面，两个工作流</h2>
+    <div class="section-sub">①–② 是产品界面，共用同一套数据；③–④ 是把两个 Dify 工作流拆开，在卡片里就能直接跑一次。</div>
 
-    <div class="cards">
+    <div class="cards four">
         <div class="card">
             <div class="icon">🩺</div>
             <h3>① 员工后台</h3>
@@ -138,11 +149,21 @@
         </div>
 
         <div class="card">
-            <div class="icon">📺</div>
-            <h3>③ 叫号大屏</h3>
-            <p>免登录，候诊区墙面屏幕。只显示号票与诊室，不显示姓名与手机号。</p>
-            <div class="hint">适配 1080p / 4K<br>4 / 6 / 8 / 10 路同时叫号不溢出</div>
-            <a class="go" href="display.html">打开大屏 →</a>
+            <div class="icon">🧭</div>
+            <h3>③ 导诊工作流 · 21 节点</h3>
+            <p>规则层和模型层是分开的：急症正则、意图路由、槽位合并、合规拦截都在代码里，只有「抽槽位」和「说人话」交给模型。下面可以直接跑一句，看它走哪条路。</p>
+            <div class="hint">21 节点 / 23 条边 · 急症路径 <b>0 次模型调用</b> · 实测 0.3–0.4 秒</div>
+            <div class="runbox" data-run="triage" data-compact="1"></div>
+            <a class="go" href="dify.html">逐节点看 Prompt 与运行记录 →</a>
+        </div>
+
+        <div class="card">
+            <div class="icon">📊</div>
+            <h3>④ 问数工作流 · SQL + 图表</h3>
+            <p>员工问「这个月比上月怎么样」：拆问题 → 生成只读 SQL → 汇总 → 按图表 / 表格 / 文本三分支回包。模型不直连数据库。</p>
+            <div class="hint">真实柱状图回包 · 数据来自 12-02 的库内快照</div>
+            <div class="runbox" data-run="analysis" data-compact="1"></div>
+            <a class="go" href="dify.html#analysis">看问数链路 →</a>
         </div>
     </div>
 
@@ -179,22 +200,29 @@
         </div>
     </div>
 
-    <div class="notes" style="margin-top:20px;display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap">
-        <div style="max-width:640px">
-            <h2 style="margin-bottom:6px">想看设计过程，而不是界面？</h2>
-            <p style="font-size:13px;color:#3B5A57;margin:0;line-height:1.8">
-                12 章作品集：问题定义、市场判断、系统设计、AI 设计、成本模型、评测体系、指标体系、工程质量、复盘。
-                里面有工作流结构、真实截图、评测口径和成本实测。
-            </p>
-        </div>
-        <a class="go" href="portfolio.html" style="margin:0;white-space:nowrap">打开作品集 →</a>
-    </div>
-
     <footer>
         <b>技术栈</b>：Node.js / Express 5 · MySQL 8 · 原生 HTML+CSS+JS · Dify 1.18 工作流（21 节点）<br>
         <b>说明</b>：完整系统需本地运行 MySQL 与 Dify，本页只是界面与数据的在线快照。
     </footer>
 </div>
 
+<script src="js/cloud-config.js?v=20261206k"></script>
+<script src="js/sdk/workbuddy-cloud.js?v=20261206k"></script>
+<script src="js/cloud.js?v=20261206k"></script>
+<script src="js/kb.js?v=20261206k"></script>
+<script src="js/demo-stats.js?v=20261206k"></script>
+<script src="js/triage.js?v=20261206k"></script>
+<script src="js/chart-block.js?v=20261206k"></script>
+<script src="js/dify-run.js?v=20261206k"></script>
+<script>
+/* 卡片 ③④ 里的运行器：和 dify.html、主人端用的是同一个引擎 */
+document.querySelectorAll('[data-run]').forEach(function (el) {
+    DifyRunner.mount(el, {
+        kind: el.dataset.run,
+        compact: el.dataset.compact === '1',
+        placeholder: el.dataset.run === 'analysis' ? '问一句经营数据，例如：待收款有多少' : '说一句症状，或问个院内问题'
+    });
+});
+</script>
 </body>
 </html>

@@ -190,7 +190,7 @@
     <div class="kicker">01 / 一页速览</div>
     <h2>这个项目是什么</h2>
     <p class="lead">
-        面向中小型宠物医院的一套 Web 系统，包含员工后台（前台 / 医生 / 药房 / 管理员）、宠物主人自助端、叫号大屏，
+        面向中小型宠物医院的一套 Web 系统，包含员工后台（前台 / 医生 / 药房 / 管理员）、宠物主人自助端，
         以及一个接入 Dify 的智能导诊助手。数据全部落在 MySQL，接口由 Express 提供，前端不依赖框架。
     </p>
 
@@ -277,7 +277,7 @@
         </div>
         <div class="card">
             <h3>约束三：数据不能串</h3>
-            <p>主人 A 不能看到主人 B 的宠物和账单；前台不能看到药品进价；大屏不能出现手机号。</p>
+            <p>主人 A 不能看到主人 B 的宠物和账单；前台不能看到药品进价；叫号队列里不出现完整手机号。</p>
             <p><b>→ 权限做在服务端，前端藏菜单不算数。</b></p>
         </div>
     </div>
@@ -373,7 +373,7 @@
             <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:3mm">
                 <div style="border:1px solid var(--line);border-radius:2mm;padding:3mm;text-align:center;background:#FBFDFC"><b>主人自助端</b><br><span style="color:var(--mut);font-size:8pt">预约 / 记录 / 账单 / 导诊</span></div>
                 <div style="border:1px solid var(--line);border-radius:2mm;padding:3mm;text-align:center;background:#FBFDFC"><b>员工后台</b><br><span style="color:var(--mut);font-size:8pt">前台 / 医生 / 药房 / 管理员</span></div>
-                <div style="border:1px solid var(--line);border-radius:2mm;padding:3mm;text-align:center;background:#FBFDFC"><b>叫号大屏</b><br><span style="color:var(--mut);font-size:8pt">免登录 · 不含个人信息</span></div>
+                <div style="border:1px solid var(--line);border-radius:2mm;padding:3mm;text-align:center;background:#FBFDFC"><b>叫号工作台</b><br><span style="color:var(--mut);font-size:8pt">员工 · 按医生分组</span></div>
                 <div style="border:1px solid var(--line);border-radius:2mm;padding:3mm;text-align:center;background:#FBFDFC"><b>AI 助手</b><br><span style="color:var(--mut);font-size:8pt">导诊 / 经营分析</span></div>
             </div>
             <div style="text-align:center;color:#A9C4BF">↓ &nbsp; HTTP + JWT（kind = staff / owner）&nbsp; ↓</div>
@@ -404,7 +404,7 @@
         <tr><td>收费 / 账单</td><td>读写</td><td>读写</td><td>—</td><td>—</td><td>仅本人 · 只读</td></tr>
         <tr><td>药品库存</td><td>读写</td><td>—</td><td>—</td><td>读写</td><td>—</td></tr>
         <tr><td>医生资料</td><td>读写</td><td>只读</td><td>只读</td><td>只读</td><td>只读</td></tr>
-        <tr><td>叫号</td><td>读写</td><td>读写</td><td>读写</td><td>—</td><td>看大屏</td></tr>
+        <tr><td>叫号</td><td>读写</td><td>读写</td><td>读写</td><td>—</td><td>—</td></tr>
     </table>
 
     <div class="cols" style="margin-top:3mm">
@@ -462,7 +462,7 @@
         <tr><td>预约时间留 10 分钟余量</td><td>严格"不能早于当前时间"会让 10:00 提交 10:00 的预约必然失败，改为允许 10 分钟宽限</td></tr>
         <tr><td>删除要给"确认"不是"报错"</td><td>删有宠物的主人返回 409 并说明连带范围，前端二次确认后再级联清理，不留孤儿数据</td></tr>
         <tr><td>作废与删除分开</td><td>未收款账单可作废并留痕；已收款只能走退款，接口直接拦住</td></tr>
-        <tr><td>大屏不显示主人信息</td><td>大屏挂在候诊区，接口只返回号票、诊室、宠物名与医生，主人姓名与手机号不进这条链路</td></tr>
+        <tr><td>叫号与就诊互斥</td><td>同一位医生同时只允许一个「叫号中」，叫下一位时上一位自动置为过号，状态机在接口里强制</td></tr>
     </table>
     <div class="footmark">宠物医院智慧诊疗系统 · 作品集</div>
     <div class="pgnum">6</div>
@@ -770,24 +770,24 @@
 <!-- ================= 09 界面：员工端 B ================= -->
 <section class="page">
     <div class="kicker">10 / 界面</div>
-    <h2>叫号大屏：把隐私从界面里删掉</h2>
+    <h2>叫号工作台：状态机只允许三条路</h2>
     <p class="lead">
-        大屏挂在候诊区，所有人都看得见。所以接口只给号票、诊室、宠物名和医生，
-        主人姓名与手机号根本不进这条链路——这是设计约束，不是样式选择。
+        候诊号票只有「等待 → 叫号中 → 就诊中 → 已完成」，外加一条「过号」。
+        工作台按医生分组，前台和医生看到同一份队列，但「该叫谁」由状态机决定，不由人记。
     </p>
 
-    <div class="shot" style="width:89%;margin:0 auto"><img src="shots/s7-display.png" alt="叫号大屏"></div>
-    <div class="shot-cap"><b>图 9</b>　1920×1080 大屏：左侧各诊室正在就诊，右侧等待人数、预计等待、下一位与今日已接诊；6 路叫号时字号随行高收缩。</div>
+    <div class="shot" style="width:89%;margin:0 auto"><img src="shots/s2-queue.png" alt="叫号工作台"></div>
+    <div class="shot-cap"><b>图 9</b>　叫号工作台：按医生分组，每组显示正在叫谁、还排几个；号票按「日期 + 序号」编号，每天从 A001 重来。</div>
 
     <div class="cols" style="margin-top:1mm">
         <div class="card">
-            <h3>大屏为什么不用绝对字号</h3>
-            <p>最初字号写死 92px，6 路同时叫号时最后一行直接被裁。改成按容器高度取字号
-            （<code>58cqh</code>），几路都不溢出。</p>
+            <h3>一位医生只叫一个号</h3>
+            <p>叫下一位时，上一位自动置为过号——这条规则写在接口里，不靠操作员记得点「完成」。
+            并发点两次也不会出现两个「叫号中」。</p>
         </div>
         <div class="card">
             <h3>轮询而不推流</h3>
-            <p>大屏 3 秒拉一次叫号，工作台 5 秒刷新队列。这个业务不需要 WebSocket，
+            <p>工作台 5 秒刷新一次队列。这个业务不需要 WebSocket，
             轮询足够，断网恢复后自动追上。</p>
         </div>
     </div>

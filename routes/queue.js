@@ -214,7 +214,7 @@ async function loadTicket(id) {
     return row;
 }
 
-// 叫号：同一位医生原来「叫号中」的自动置为过号，保证大屏只有一个名字
+// 叫号：同一位医生原来「叫号中」的自动置为过号，保证工作台只有一个名字
 router.post('/:id/call', wrap(async (req, res) => {
     const id = reqInt(req.params.id, '号票ID', { min: 1 });
     const t = await loadTicket(id);

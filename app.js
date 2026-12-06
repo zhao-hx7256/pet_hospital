@@ -142,8 +142,7 @@ app.use('/api/stats', requireAuth, requireStaff, require('./routes/stats'));
 // 主人自助端：只认主人身份，数据范围在路由里按 ownerId 收窄
 app.use('/api/portal', requireAuth, requireOwner, require('./routes/portal'));
 
-// 叫号：大屏数据免登录（只返回号码和人数，不含个人信息），其余要员工身份
-app.use('/api/queue/display', require('./routes/queue-display'));
+// 叫号工作台：仅员工身份（管理员 / 前台 / 医生），号码与宠物名属院内数据
 app.use('/api/queue', requireAuth, requireStaff,
     requireRole('管理员', '前台', '医生'), require('./routes/queue'));
 

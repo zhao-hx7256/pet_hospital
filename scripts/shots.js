@@ -230,11 +230,6 @@ const scenes = {
         await seedStorage(cdp, sessionId, t, 'appointments.html', 'staff');
         await shot(cdp, sessionId, 's6-appointments.png', { height: 1000 });
     },
-    async 's7-display'(cdp) {
-        const { sessionId } = await newPage(cdp, 1920, 1080);
-        await goto(cdp, sessionId, BASE + '/display.html', 2500);
-        await shot(cdp, sessionId, 's7-display.png', { width: 1920, height: 1080 });
-    },
     async 's8-login'(cdp) {
         const { sessionId } = await newPage(cdp);
         await goto(cdp, sessionId, BASE + '/index.html', 1200);
