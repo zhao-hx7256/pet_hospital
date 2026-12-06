@@ -208,7 +208,7 @@
                 status.textContent = '';
                 out.innerHTML = '<div class="dr-res"><div class="dr-meta"><span class="dr-b err">调用失败</span></div>'
                     + '<div class="dr-ans">' + fmt(msg) + '</div>'
-                    + '<div class="dr-tip">这通常是网络或额度问题；额度用完时会自动降级为实录回放，不会白屏。</div></div>';
+                    + '<div class="dr-tip">这通常是网络或额度问题；演示环境不会假装成功。急症、投诉这类规则路径不消耗额度，随时可以再跑。</div></div>';
             }).then(function () {
                 running = false;
                 go.disabled = false;
