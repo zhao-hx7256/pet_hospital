@@ -1,18 +1,18 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <script src="js/cloud-config.js"></script>
-  <script src="js/sdk/workbuddy-cloud.js"></script>
-  <script src="js/cloud.js"></script>
-  <script src="js/kb.js"></script>
-  <script src="js/triage.js"></script>
-  <script src="fixtures.js"></script>
-  <script src="js/demo-api.js"></script>
+  <script src="js/cloud-config.js?v=20261219b"></script>
+  <script src="js/sdk/workbuddy-cloud.js?v=20261219b"></script>
+  <script src="js/cloud.js?v=20261219b"></script>
+  <script src="js/kb.js?v=20261219b"></script>
+  <script src="js/triage.js?v=20261219b"></script>
+  <script src="fixtures.js?v=20261219b"></script>
+  <script src="js/demo-api.js?v=20261219b"></script>
 
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>就诊记录 - 宠物医院管理系统</title>
-    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/style.css?v=20261219b">
     <style>
         .diag { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     </style>
@@ -104,7 +104,7 @@
         </div>
     </div>
 
-    <script src="js/api.js"></script>
+    <script src="js/api.js?v=20261219b"></script>
     <script>
         if (!App.initPage('records')) throw new Error('未登录');
 
@@ -139,7 +139,7 @@
                 b.addEventListener('click', () => removeRecord(Number(b.dataset.del))));
             tbody.querySelectorAll('[data-bill]').forEach(b =>
                 b.addEventListener('click', () => {
-                    location.href = `bills.html?record_id=${b.dataset.bill}&treatment_fee=${b.dataset.fee}`;
+                    location.href = `bills.html?record_id=${b.dataset.bill}&treatment_fee=${b.dataset.fee}&v=20261219b`;
                 }));
         }
 
