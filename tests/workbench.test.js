@@ -58,11 +58,15 @@ function createThread(token, body) {
 }
 
 (async () => {
-    let admin, front, doctor, ownerToken;
+    let admin, front, doctor, ownerToken, origNight = null;
 
     try {
         console.log('\n=== 1. 登录与权限边界 ===');
         admin = await login('admin');
+        // 用例按真实时钟造会话：先把夜间托管关掉，避免测试恰好跑在 21:00–09:00 时白天路径全被判成夜间；夜间用例前再打开、末尾恢复
+        const origSt = await req('GET', '/api/settings', { token: admin });
+        origNight = (origSt.data && origSt.data.settings) || null;
+        await req('PUT', '/api/settings', { token: admin, body: { night_enabled: '0' } });
         front = await login('front1');
         doctor = await login('doctor1');
         const pharm = await login('pharm1');
@@ -474,6 +478,7 @@ function createThread(token, body) {
             typeof formList.data.counts.avg_completeness === 'number', JSON.stringify(formList.data && formList.data.counts));
 
         console.log('\n=== 8. 夜间托管只收集不结论 + 晨报 ===');
+        await req('PUT', '/api/settings', { token: admin, body: { night_enabled: '1', night_start: '21:00', night_end: '09:00' } });
         const nightAt1 = new Date(2026, 11, 25, 23, 30, 0);
         const nightDetail = await consultSvc.createThread({
             channel: '微信', contact_name: '夜间测试' + suffix, phone: '',
@@ -510,6 +515,7 @@ function createThread(token, body) {
             mr.data.followups.some(i => i.id === nt.id),
             JSON.stringify({ ids: mrIds, c: mr.data.counts }));
 
+        await req('PUT', '/api/settings', { token: admin, body: { night_enabled: '0' } });
         console.log('\n=== 9. 驾驶舱统计与叫号优先级 ===');
         const ovw = await req('GET', '/api/workbench/overview?days=7', { token: admin });
         const o = ovw.data || {};
@@ -626,6 +632,11 @@ function createThread(token, body) {
         } catch (e) {
             console.error('清理测试数据失败：', e.message);
         }
+        try {
+            if (admin && origNight) {
+                await req('PUT', '/api/settings', { token: admin, body: { night_enabled: origNight.night_enabled || '1', night_start: origNight.night_start || '21:00', night_end: origNight.night_end || '09:00' } });
+            }
+        } catch (e) { /* ignore */ }
 
         console.log(`\n=========== 结果：通过 ${pass} 项，失败 ${fail} 项 ===========`);
         if (fail > 0) {

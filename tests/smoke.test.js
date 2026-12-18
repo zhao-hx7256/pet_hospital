@@ -92,7 +92,7 @@ async function api(path, { method = 'GET', body, token } = {}) {
     check('新增预约成功', apptRes.status === 201, JSON.stringify(apptRes.data));
     created.apptId = apptRes.data.id;
 
-    const listAppt = (await api('/api/appointments?pageSize=50', { token })).data.rows;
+    const listAppt = (await api(`/api/appointments?pageSize=50&q=${encodeURIComponent('测试宠物' + suffix)}`, { token })).data.rows;
     const mine = listAppt.find(a => a.id === created.apptId);
     check('预约时间被正确保存(10:30)', mine && new Date(mine.appoint_time).getHours() === 10 && new Date(mine.appoint_time).getMinutes() === 30,
         mine ? mine.appoint_time : 'not found');
@@ -120,7 +120,7 @@ async function api(path, { method = 'GET', body, token } = {}) {
     const recOne = recList.find(r => r.id === created.recordId);
     check('就诊记录带出宠物/主人/医生名', !!(recOne && recOne.pet_name && recOne.owner_name && recOne.doctor_name));
 
-    const apptAfter = (await api('/api/appointments?pageSize=50', { token })).data.rows.find(a => a.id === created.apptId);
+    const apptAfter = (await api(`/api/appointments?pageSize=50&q=${encodeURIComponent('测试宠物' + suffix)}`, { token })).data.rows.find(a => a.id === created.apptId);
     check('由预约创建就诊后，预约自动置为已完成', apptAfter && apptAfter.status === '已完成', apptAfter ? apptAfter.status : 'n/a');
 
     console.log('\n[6] 账单与金额');

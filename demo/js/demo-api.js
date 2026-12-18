@@ -32,7 +32,15 @@
         bills: clone(rowsOf(D.lists.bills)),
         portal: clone(D.portal),
         queueToday: clone(D.queueToday),
-        display: null
+        display: null,
+        settings: clone(D.settings || { settings: {}, faqs: [], rules: {}, meta: {} }),
+        consult: clone(D.consult || { rows: [], counts: {} }),
+        consultDetails: clone(D.consultDetails || {}),
+        orders: clone(D.workorders || { rows: [], counts: {} }),
+        ordersMeta: clone(D.workordersMeta || { channels: [], service_types: [], statuses: [], next: {} }),
+        intake: clone(D.intake || { fields: { fields: [], required: [] }, list: { rows: [], counts: {} } }),
+        overview: clone((D.workbench && D.workbench.overview) || null),
+        morningReport: clone((D.workbench && D.workbench.morningReport) || { counts: {}, items: [], window: {} })
     };
 
     var nextId = function (arr) {
@@ -71,6 +79,238 @@
 
     function byId(name, id) {
         return db[name].filter(function (r) { return String(r.id) === String(id); })[0] || null;
+    }
+
+    /* ---------------- B 端院内工作台：内存态计算 ---------------- */
+    var FIELD_LIST = (db.intake.fields && db.intake.fields.fields) || [];
+    var REQUIRED_FIELDS = (db.intake.fields && db.intake.fields.required) || [];
+    var EMG_RE = /尿不出|尿不出来|尿闭|抽搐|抽风|口吐白沫|车祸|被车撞|高处摔|坠楼|误食|老鼠药|巧克力|中毒|大出血|流血不止|张嘴喘|呼吸困难|舌(头)?发紫|站不起来|难产|生不出/;
+    var HANDOFF_RE = /投诉|退款|退费|举报|曝光|维权|起诉|12315|找领导/;
+
+    function nowLocal() {
+        return new Date().toISOString().replace('Z', '').slice(0, 19);
+    }
+    function maskPhone(p) {
+        var s = String(p || '');
+        return s.length >= 7 ? s.slice(0, 3) + '****' + s.slice(-4) : s;
+    }
+    function recalcConsultCounts() {
+        var rows = db.consult.rows;
+        var c = { total: rows.length, pending: 0, escalated: 0, done: 0, closed: 0, auto_done: 0, night_pending: 0, p0_active: 0 };
+        rows.forEach(function (t) {
+            if (c[t.status] !== undefined) c[t.status]++;
+            if (t.status === 'done' && t.auto_handled) c.auto_done++;
+            if (t.is_night && t.status === 'pending') c.night_pending++;
+            if (t.priority === 'P0' && (t.status === 'pending' || t.status === 'escalated')) c.p0_active++;
+        });
+        db.consult.counts = c;
+    }
+    function recalcOrderCounts() {
+        var rows = db.orders.rows;
+        var c = { total: rows.length, pending_confirm: 0, conflict: 0, confirmed: 0, arrived: 0, in_consult: 0, completed: 0, no_show: 0, cancelled: 0, no_show_rate: 0 };
+        rows.forEach(function (w) {
+            if (w.status === '待确认') c.pending_confirm++;
+            if (w.status === '已确认') c.confirmed++;
+            if (w.status === '已到院') c.arrived++;
+            if (w.status === '就诊中') c.in_consult++;
+            if (w.status === '已完成') c.completed++;
+            if (w.status === '爽约') c.no_show++;
+            if (w.status === '已取消') c.cancelled++;
+            if (w.status === '待确认' && w.conflict_flag) c.conflict++;
+        });
+        var closed = c.completed + c.no_show;
+        c.no_show_rate = closed ? Math.round(c.no_show * 100 / closed) : 0;
+        db.orders.counts = c;
+    }
+    function recalcIntake() {
+        var rows = db.intake.list.rows;
+        var c = { total: rows.length, pending: 0, complete: 0, flagged: 0, avg_completeness: 0 };
+        var sum = 0;
+        rows.forEach(function (f) {
+            if (f.status === '已完整') c.complete++; else c.pending++;
+            if (f.flagged) c.flagged++;
+            sum += Number(f.completeness) || 0;
+        });
+        c.avg_completeness = rows.length ? Math.round(sum / rows.length) : 0;
+        db.intake.list.counts = c;
+    }
+    function flagNoteOf(data) {
+        var rf = Array.isArray(data.redflags) ? data.redflags.filter(function (x) { return x && x !== '无'; }) : [];
+        if (rf.length) return rf.join('、');
+        if (data.diarrhea === '带血') return '便血';
+        if (data.appetite === '不吃不喝') return '不吃不喝';
+        if (data.vomiting === '多次' && data.appetite === '较差') return '频繁呕吐且食欲差';
+        return '';
+    }
+    function evalIntake(data) {
+        data = data || {};
+        var missing = REQUIRED_FIELDS.filter(function (k) {
+            var v = data[k];
+            if (Array.isArray(v)) return v.length === 0;
+            return v === undefined || v === null || v === '';
+        });
+        var filled = REQUIRED_FIELDS.length - missing.length;
+        var completeness = REQUIRED_FIELDS.length ? Math.round(filled * 100 / REQUIRED_FIELDS.length) : 100;
+        var note = flagNoteOf(data);
+        return { missing_fields: missing, completeness: completeness, flagged: note ? 1 : 0, flag_note: note || null, status: missing.length ? '待补全' : '已完整' };
+    }
+    function findIntake(id) {
+        return db.intake.list.rows.filter(function (f) { return String(f.id) === String(id); })[0] || null;
+    }
+    function findIntakeByToken(token) {
+        return db.intake.list.rows.filter(function (f) { return f.token === token; })[0] || null;
+    }
+    function updateIntakeRow(f, raw) {
+        var d = Object.assign({}, f.data || {});
+        Object.keys(raw || {}).forEach(function (k) {
+            var v = raw[k];
+            if (v === '' || v === null || v === undefined || (Array.isArray(v) && !v.length)) delete d[k];
+            else d[k] = v;
+        });
+        f.data = d;
+        var ev = evalIntake(d);
+        f.completeness = ev.completeness;
+        f.missing_fields = ev.missing_fields;
+        f.flagged = ev.flagged;
+        f.flag_note = ev.flag_note;
+        f.status = ev.status;
+        f.updated_at = nowLocal();
+        return f;
+    }
+    function createIntakeFor(thread, extra) {
+        var id = nextId(db.intake.list.rows);
+        var now = nowLocal();
+        var f = Object.assign({
+            id: id,
+            token: 'demo' + Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 8),
+            appointment_id: null, thread_id: thread ? thread.id : null, work_order_id: null,
+            owner_id: thread ? thread.owner_id : null, pet_id: thread ? thread.pet_id : null,
+            patient_name: (thread && (thread.pet_name || thread.contact_name || '未命名宠物')) || '演示宠物',
+            contact_name: thread ? thread.contact_name : '演示主人',
+            phone: thread ? thread.phone : '',
+            appoint_time: (thread && thread.appoint_time) || null,
+            data: {}, completeness: 0, missing_fields: REQUIRED_FIELDS.slice(), flagged: 0, flag_note: null,
+            status: '待补全', created_at: now, updated_at: now
+        }, extra || {});
+        updateIntakeRow(f, f.data || {});
+        db.intake.list.rows.unshift(f);
+        recalcIntake();
+        return f;
+    }
+    function publicIntake(f) {
+        return {
+            clinic_name: (db.settings.settings && db.settings.settings.clinic_name) || '安心宠物医院',
+            token: f.token, patient_name: f.patient_name, contact_name: f.contact_name,
+            phone_masked: maskPhone(f.phone), appoint_time: f.appoint_time,
+            data: clone(f.data || {}), completeness: f.completeness,
+            missing_fields: f.missing_fields || [], flagged: f.flagged, flag_note: f.flag_note,
+            status: f.status, fields: FIELD_LIST, required: REQUIRED_FIELDS
+        };
+    }
+
+    function detailOf(id) {
+        return db.consultDetails[id] || db.consultDetails[String(id)] || null;
+    }
+    function syncThreadRow(detail) {
+        var t = detail.thread;
+        var rows = db.consult.rows;
+        var idx = -1;
+        for (var i = 0; i < rows.length; i++) {
+            if (String(rows[i].id) === String(t.id)) { idx = i; break; }
+        }
+        if (idx >= 0) {
+            for (var k in t) { if (Object.prototype.hasOwnProperty.call(t, k)) rows[idx][k] = t[k]; }
+            rows[idx].has_intake = !!detail.intake;
+        } else {
+            rows.unshift(Object.assign({}, t));
+        }
+        recalcConsultCounts();
+    }
+    function addMsg(detail, role, content, action) {
+        var id = nextId(detail.messages);
+        var now = nowLocal();
+        detail.messages.push({ id: id, thread_id: detail.thread.id, role: role, content: content, action: action || role, meta: null, created_at: now });
+        detail.thread.last_message_at = now;
+        detail.thread.updated_at = now;
+    }
+    function guessDept(text) {
+        var t = String(text || '');
+        if (/皮肤|痒|掉毛|挠|耳/.test(t)) return '皮肤科';
+        if (/眼|流泪|结膜/.test(t)) return '眼科';
+        if (/牙|口臭|口腔/.test(t)) return '口腔科';
+        if (/骨折|瘸|跛|外伤|伤口/.test(t)) return '外科';
+        if (/猫/.test(t)) return '猫科';
+        return '内科';
+    }
+    function applyEmergency(detail, hitText) {
+        var th = detail.thread;
+        var em = '这个情况不能等，请马上带它来院，我们 24 小时接急诊，到了直接说「急症」，不用排队挂号。'
+            + '判断依据：' + (hitText || hitText) + '。路上不要喂水喂食，误食的包装、呕吐物请一并带来。';
+        addMsg(detail, 'assistant', em, 'emergency');
+        th.status = 'escalated'; th.priority = 'P0'; th.is_emergency = 1; th.auto_handled = 0;
+        th.dept = '急诊'; th.service_type = '挂号'; th.triage_stage = 'emergency';
+        th.needs_followup = 1; th.draft_reply = null;
+    }
+    function applyHandoff(detail) {
+        var th = detail.thread;
+        addMsg(detail, 'assistant', '收到，这类情况我直接帮您转人工处理，请稍等，前台会尽快跟进。', 'handoff');
+        th.status = 'escalated'; th.priority = 'P1'; th.auto_handled = 0;
+        th.triage_stage = 'handoff'; th.needs_followup = 1;
+    }
+    function applyDraft(detail, text) {
+        var th = detail.thread;
+        th.dept = th.dept || guessDept(text);
+        th.service_type = th.service_type || '挂号';
+        th.draft_reply = '根据您描述的情况，建议挂『' + th.dept + '』，建议预约服务：' + th.service_type + '。已记录：「' + text + '」。'
+            + '（本建议仅供参考，不能替代医生面诊；若出现抽搐、呼吸困难、尿不出、大量出血等情况，请立即来院急诊。）';
+        addMsg(detail, 'assistant', th.draft_reply, 'draft');
+        th.status = 'pending'; th.triage_stage = 'concluded'; th.needs_followup = 1; th.auto_handled = 0;
+    }
+    function addOrder(b) {
+        var id = nextId(db.orders.rows);
+        var d = new Date();
+        var ymd = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
+        var seq = db.orders.rows.filter(function (w) { return String(w.order_no || '').indexOf('WO' + ymd) === 0; }).length + 1;
+        var now = nowLocal();
+        var doc = null;
+        if (b.doctor_id) doc = db.doctors.filter(function (x) { return String(x.id) === String(b.doctor_id); })[0] || null;
+        var pt = b.appoint_time ? String(b.appoint_time).replace('T', ' ') : null;
+        if (pt && pt.length === 16) pt += ':00';
+        var w = {
+            id: id, order_no: 'WO' + ymd + '-' + String(seq).padStart(3, '0'), appointment_id: null,
+            channel: b.channel || '到店', channel_ref: b.channel_ref || null, owner_id: null, pet_id: null,
+            contact_name: b.contact_name, phone: b.phone, pet_name: b.pet_name,
+            service_type: b.service_type || '挂号', dept: b.dept || null, doctor_id: b.doctor_id || null,
+            appoint_time: pt, priority: 'P2', status: '待确认', conflict_flag: 0, conflict_note: null,
+            intake_form_id: null, no_show_reason: null, note: b.note || null,
+            created_at: now, updated_at: now, doc_name: doc ? doc.doc_name : null,
+            intake_token: null, intake_completeness: null, intake_status: null, intake_flagged: 0
+        };
+        if (pt) {
+            var t0 = new Date(pt.replace(' ', 'T')).getTime();
+            var hit = db.orders.rows.filter(function (x) {
+                if (!x.appoint_time || x.status === '已取消' || !/待确认|已确认|已到院|就诊中/.test(x.status)) return false;
+                if (x.phone !== w.phone && x.pet_name !== w.pet_name) return false;
+                var t1 = new Date(String(x.appoint_time).replace(' ', 'T')).getTime();
+                return Math.abs(t1 - t0) <= 30 * 60000;
+            })[0];
+            if (hit) {
+                w.conflict_flag = 1;
+                w.conflict_note = '同一宠物 30 分钟内已有工单 ' + hit.order_no + '（' + hit.status + '）';
+            }
+        }
+        var itf = createIntakeFor(null, {
+            work_order_id: w.id, patient_name: w.pet_name, contact_name: w.contact_name,
+            phone: w.phone, appoint_time: w.appoint_time
+        });
+        w.intake_form_id = itf.id;
+        w.intake_token = itf.token;
+        w.intake_completeness = itf.completeness;
+        w.intake_status = itf.status;
+        w.intake_flagged = itf.flagged;
+        db.orders.rows.unshift(w);
+        recalcOrderCounts();
+        return w;
     }
 
     /* ---------------- 演示账号 ---------------- */
@@ -408,6 +648,295 @@
             });
         }
 
+        /* ---- 规则与知识设置 ---- */
+        if (p === '/settings' && method === 'GET') return json(db.settings);
+        if (p === '/settings' && method === 'PUT') {
+            var ss = db.settings.settings || (db.settings.settings = {});
+            Object.keys(body || {}).forEach(function (k) { ss[k] = String(body[k]); });
+            return json({ ok: true, settings: ss, msg: '设置已保存' });
+        }
+        if (p === '/settings/faq' && method === 'POST') {
+            var nf = Object.assign({
+                id: nextId(db.settings.faqs), hit_count: 0, enabled: 1, auto_reply: 0,
+                created_at: nowLocal(), updated_at: nowLocal()
+            }, body || {});
+            nf.auto_reply = body && body.auto_reply ? 1 : 0;
+            nf.enabled = body && body.enabled ? 1 : 0;
+            db.settings.faqs.push(nf);
+            return json({ ok: true, faq: nf, msg: 'FAQ 已新增' });
+        }
+        var faqAct = p.match(/^\/settings\/faq\/(\d+)$/);
+        if (faqAct) {
+            var fq = db.settings.faqs.filter(function (x) { return String(x.id) === faqAct[1]; })[0];
+            if (!fq) return json({ error: 'FAQ 不存在' }, 404);
+            if (method === 'PUT') {
+                Object.assign(fq, body || {}, {
+                    auto_reply: body && body.auto_reply ? 1 : 0,
+                    enabled: body && body.enabled ? 1 : 0,
+                    updated_at: nowLocal()
+                });
+                return json({ ok: true, faq: fq, msg: 'FAQ 已保存' });
+            }
+            if (method === 'DELETE') {
+                db.settings.faqs = db.settings.faqs.filter(function (x) { return String(x.id) !== faqAct[1]; });
+                return json({ ok: true, msg: '已删除' });
+            }
+        }
+
+        /* ---- 驾驶舱 / 夜间晨报 ---- */
+        if (p === '/workbench/overview') {
+            if (!db.overview) return json({ error: '演示快照未包含驾驶舱数据' }, 404);
+            return json(Object.assign({}, db.overview, { generatedAt: new Date().toISOString() }));
+        }
+        if (p === '/workbench/morning-report' || p === '/consult/morning-report') {
+            var mr = Object.assign({}, db.morningReport, { date: q.get('date') || db.morningReport.date, generatedAt: new Date().toISOString() });
+            return json(mr);
+        }
+
+        /* ---- 咨询工作台 ---- */
+        if (p === '/consult' && method === 'GET') {
+            var crows = db.consult.rows.slice();
+            var cst = q.get('status'), cch = q.get('channel'), cpr = q.get('priority'), cau = q.get('auto'), cnight = q.get('night');
+            var ckw = (q.get('q') || '').trim().toLowerCase();
+            if (cst) crows = crows.filter(function (r) { return r.status === cst; });
+            if (cch) crows = crows.filter(function (r) { return r.channel === cch; });
+            if (cpr) crows = crows.filter(function (r) { return r.priority === cpr; });
+            if (cau === '1') crows = crows.filter(function (r) { return r.status === 'done' && r.auto_handled; });
+            if (cnight === '1') crows = crows.filter(function (r) { return !!r.is_night; });
+            if (ckw) crows = crows.filter(function (r) { return JSON.stringify(r).toLowerCase().indexOf(ckw) >= 0; });
+            return json({ rows: crows, counts: db.consult.counts });
+        }
+        if (p === '/consult' && method === 'POST') {
+            var newText = String((body && body.message) || '').trim();
+            if (!newText) return json({ error: '请填写客户咨询内容' }, 400);
+            var tid = nextId(db.consult.rows);
+            var thr = {
+                id: tid, channel: (body && body.channel) || '微信',
+                contact_name: (body && body.contact_name) || '未留名', phone: (body && body.phone) || '',
+                owner_id: null, pet_id: null, pet_name: (body && body.pet_name) || '',
+                status: 'pending', priority: 'P2', dept: null, service_type: null,
+                is_emergency: 0, auto_handled: 0, triage_stage: 'concluded', summary: newText,
+                slots: { _texts: [newText] }, draft_reply: null, assigned_to: null,
+                is_night: 0, needs_followup: 1, created_at: nowLocal(), updated_at: nowLocal(), last_message_at: nowLocal()
+            };
+            var det = { thread: thr, messages: [], profile: null, intake: null, stats: { runs: 1, modelCalls: 0, overridden: 0 } };
+            addMsg(det, 'customer', newText, 'customer');
+            if (EMG_RE.test(newText)) {
+                var emHit = (newText.match(EMG_RE) || ['急症红旗'])[0];
+                applyEmergency(det, emHit);
+            } else if (HANDOFF_RE.test(newText)) {
+                applyHandoff(det);
+            } else {
+                applyDraft(det, newText);
+            }
+            db.consultDetails[tid] = det;
+            db.consult.rows.unshift(thr);
+            recalcConsultCounts();
+            return json(Object.assign({ thread: thr }, det), 201);
+        }
+        var cdet = p.match(/^\/consult\/(\d+)$/);
+        if (cdet && method === 'GET') {
+            var oneDet = detailOf(cdet[1]);
+            return oneDet ? json(oneDet) : json({ error: '会话不存在' }, 404);
+        }
+        var cact = p.match(/^\/consult\/(\d+)\/(messages|reply|override|close|convert)$/);
+        if (cact) {
+            var d2 = detailOf(cact[1]);
+            if (!d2) return json({ error: '会话不存在' }, 404);
+            var actName = cact[2], th2 = d2.thread;
+            if (actName === 'messages') {
+                var mtx = String((body && body.content) || '').trim();
+                if (!mtx) return json({ error: '请输入客户消息' }, 400);
+                addMsg(d2, 'customer', mtx, 'customer');
+                th2.summary = mtx;
+                th2.slots = th2.slots || {};
+                th2.slots._texts = (th2.slots._texts || []).concat([mtx]);
+                if (EMG_RE.test(mtx)) applyEmergency(d2, (mtx.match(EMG_RE) || ['急症红旗'])[0]);
+                else if (HANDOFF_RE.test(mtx)) applyHandoff(d2);
+                else applyDraft(d2, mtx);
+                syncThreadRow(d2);
+                return json(d2);
+            }
+            if (actName === 'reply') {
+                var rcx = String((body && body.content) || th2.draft_reply || '').trim();
+                if (!rcx) return json({ error: '回复内容不能为空' }, 400);
+                addMsg(d2, 'staff', rcx, 'staff_sent');
+                th2.status = 'done'; th2.auto_handled = 0; th2.draft_reply = null; th2.needs_followup = 0;
+                syncThreadRow(d2);
+                return json(d2);
+            }
+            if (actName === 'override') {
+                var ob = body || {};
+                if (!ob.priority && !ob.dept && !ob.service_type) return json({ error: '没有需要改判的内容' }, 400);
+                if (ob.priority) th2.priority = ob.priority;
+                if (ob.dept) th2.dept = ob.dept;
+                if (ob.service_type) th2.service_type = ob.service_type;
+                d2.stats.overridden = 1;
+                addMsg(d2, 'staff', '人工改判：' + [ob.priority, ob.dept, ob.service_type].filter(Boolean).join(' / ') + (ob.note ? '（' + ob.note + '）' : ''), 'staff_edit');
+                syncThreadRow(d2);
+                return json(d2);
+            }
+            if (actName === 'close') {
+                th2.status = 'closed'; th2.draft_reply = null;
+                addMsg(d2, 'system', '前台已关闭会话', 'system');
+                syncThreadRow(d2);
+                return json({ ok: true, detail: d2 });
+            }
+            if (actName === 'convert') {
+                if (th2.status === 'done' && th2.triage_stage === 'converted') return json({ error: '该会话已转为预约工单' }, 409);
+                var oid = nextId(db.orders.rows);
+                var dn = new Date();
+                var ymd = dn.getFullYear() + String(dn.getMonth() + 1).padStart(2, '0') + String(dn.getDate()).padStart(2, '0');
+                var seqN = db.orders.rows.filter(function (w) { return String(w.order_no || '').indexOf('WO' + ymd) === 0; }).length + 1;
+                var orderNo = 'WO' + ymd + '-' + String(seqN).padStart(3, '0');
+                var ptc = (body && body.appoint_time) ? String(body.appoint_time).replace('T', ' ') : null;
+                if (ptc && ptc.length === 16) ptc += ':00';
+                var docc = (body && body.doctor_id) ? db.doctors.filter(function (x) { return String(x.id) === String(body.doctor_id); })[0] : null;
+                var itfc = createIntakeFor(th2, { appoint_time: ptc, work_order_id: oid });
+                var ordc = {
+                    id: oid, order_no: orderNo, appointment_id: null,
+                    channel: th2.channel, channel_ref: 'C' + th2.id, owner_id: th2.owner_id, pet_id: th2.pet_id,
+                    contact_name: th2.contact_name, phone: th2.phone, pet_name: th2.pet_name,
+                    service_type: (body && body.service_type) || th2.service_type || '挂号', dept: th2.dept,
+                    doctor_id: (body && body.doctor_id) || null, appoint_time: ptc, priority: th2.priority || 'P2',
+                    status: '待确认', conflict_flag: 0, conflict_note: null, intake_form_id: itfc.id,
+                    no_show_reason: null, note: (body && body.note) || null, created_at: nowLocal(), updated_at: nowLocal(),
+                    doc_name: docc ? docc.doc_name : null, intake_token: itfc.token,
+                    intake_completeness: itfc.completeness, intake_status: itfc.status, intake_flagged: itfc.flagged
+                };
+                db.orders.rows.unshift(ordc);
+                recalcOrderCounts();
+                th2.status = 'done'; th2.triage_stage = 'converted'; th2.draft_reply = null; th2.needs_followup = 0;
+                th2.intake_id = itfc.id; th2.intake_completeness = itfc.completeness;
+                d2.intake = itfc;
+                addMsg(d2, 'system', '已转为预约工单 ' + orderNo, 'system');
+                syncThreadRow(d2);
+                return json({ order: ordc, intake: itfc, detail: d2, msg: '已生成工单 ' + orderNo });
+            }
+        }
+
+        /* ---- 预约工单 ---- */
+        if (p === '/workorders/meta') return json(db.ordersMeta);
+        if (p === '/workorders' && method === 'GET') {
+            var wrows = db.orders.rows.slice();
+            var wst = q.get('status'), wch = q.get('channel'), wcf = q.get('conflict'), wkw = (q.get('q') || '').trim().toLowerCase();
+            if (wst) wrows = wrows.filter(function (w) { return w.status === wst; });
+            if (wch) wrows = wrows.filter(function (w) { return w.channel === wch; });
+            if (wcf === '1') wrows = wrows.filter(function (w) { return !!w.conflict_flag; });
+            if (wkw) wrows = wrows.filter(function (w) { return JSON.stringify(w).toLowerCase().indexOf(wkw) >= 0; });
+            return json({ rows: wrows, counts: db.orders.counts });
+        }
+        if (p === '/workorders' && method === 'POST') {
+            var wb = body || {};
+            if (!wb.contact_name) return json({ error: '请填写联系人' }, 400);
+            if (!/^1\d{10}$/.test(String(wb.phone || ''))) return json({ error: '请填写正确的 11 位手机号' }, 400);
+            if (!wb.pet_name) return json({ error: '请填写宠物名' }, 400);
+            if (wb.channel_ref) {
+                var dupw = db.orders.rows.filter(function (w) { return w.channel === wb.channel && w.channel_ref === wb.channel_ref; })[0];
+                if (dupw) return json({ skipped: true, reason: '同一渠道同一来源单号已存在（' + dupw.order_no + '）', existing_no: dupw.order_no });
+            }
+            var nw = addOrder(wb);
+            return json({ skipped: false, order: nw, msg: '已创建工单 ' + nw.order_no }, 201);
+        }
+        if (p === '/workorders/import' && method === 'POST') {
+            var lines = String((body && body.text) || '').replace(/\r/g, '').split('\n').map(function (l) { return l.trim(); }).filter(Boolean);
+            if (!lines.length) return json({ error: '请先粘贴要导入的订单行' }, 400);
+            if (lines.length > 200) lines = lines.slice(0, 200);
+            var headCols = lines[0].split(/[,\t，]/).map(function (x) { return x.trim(); });
+            if (headCols.indexOf('渠道') >= 0 && (headCols.indexOf('手机') >= 0 || headCols.indexOf('手机号') >= 0 || headCols.indexOf('宠物') >= 0)) lines = lines.slice(1);
+            var ires = { total: lines.length, created: 0, skipped: 0, errors: [], rows: [] };
+            lines.forEach(function (line, idx) {
+                var lineNo = idx + 1;
+                var cols = line.split(/[,\t，]/).map(function (x) { return x.trim(); });
+                var ich = cols[0], iref = cols[1], iname = cols[2], iphone = cols[3], ipet = cols[4], isvc = cols[5], itime = cols[6], inote = cols[7];
+                if (!ich || !iname || !iphone || !ipet) {
+                    ires.errors.push('第 ' + lineNo + ' 行缺少必要字段');
+                    ires.rows.push({ line: lineNo, ok: false, reason: '缺少必要字段（渠道/主人/手机号/宠物）' });
+                    return;
+                }
+                if (!/^1\d{10}$/.test(iphone)) {
+                    ires.errors.push('第 ' + lineNo + ' 行手机号格式不正确');
+                    ires.rows.push({ line: lineNo, ok: false, reason: '手机号格式不正确' });
+                    return;
+                }
+                if (iref) {
+                    var dupi = db.orders.rows.filter(function (w) { return w.channel === ich && w.channel_ref === iref; })[0];
+                    if (dupi) {
+                        ires.skipped++;
+                        ires.rows.push({ line: lineNo, skipped: true, reason: '同一渠道同一来源单号已存在（' + dupi.order_no + '）' });
+                        return;
+                    }
+                }
+                var built = addOrder({ channel: ich, channel_ref: iref || null, contact_name: iname, phone: iphone, pet_name: ipet, service_type: isvc || '挂号', appoint_time: itime || null, note: inote || null });
+                ires.created++;
+                ires.rows.push({ line: lineNo, ok: true, order_no: built.order_no, conflict: !!built.conflict_flag, conflict_note: built.conflict_note || '' });
+            });
+            return json(ires);
+        }
+        var wact = p.match(/^\/workorders\/(\d+)\/(status|confirm)$/);
+        if (wact) {
+            var wo = db.orders.rows.filter(function (w) { return String(w.id) === wact[1]; })[0];
+            if (!wo) return json({ error: '工单不存在' }, 404);
+            var ns = wact[2] === 'confirm' ? '已确认' : (body && body.status);
+            if ((db.ordersMeta.statuses || []).indexOf(ns) < 0) return json({ error: '不支持的工单状态' }, 400);
+            if (ns === '爽约' && body && body.no_show_reason) wo.no_show_reason = body.no_show_reason;
+            wo.status = ns;
+            wo.updated_at = nowLocal();
+            recalcOrderCounts();
+            return json({ ok: true, msg: wact[2] === 'confirm' ? '工单已确认，已生成预约' : '状态已更新为 ' + ns, order: wo });
+        }
+        var wget = p.match(/^\/workorders\/(\d+)$/);
+        if (wget && method === 'GET') {
+            var wg1 = db.orders.rows.filter(function (w) { return String(w.id) === wget[1]; })[0];
+            return wg1 ? json({ order: wg1 }) : json({ error: '工单不存在' }, 404);
+        }
+
+        /* ---- 预检单 ---- */
+        if (p === '/intake/fields') return json(db.intake.fields);
+        if (p === '/intake' && method === 'GET') {
+            var irows = db.intake.list.rows.slice();
+            var ist = q.get('status'), ikw = (q.get('q') || '').trim().toLowerCase();
+            if (ist) irows = irows.filter(function (f) { return f.status === ist; });
+            if (ikw) irows = irows.filter(function (f) { return JSON.stringify(f).toLowerCase().indexOf(ikw) >= 0; });
+            return json({ rows: irows, counts: db.intake.list.counts });
+        }
+        var ifrom = p.match(/^\/intake\/from-thread\/(\d+)$/);
+        if (ifrom && method === 'POST') {
+            var fdet = detailOf(ifrom[1]);
+            if (!fdet) return json({ error: '会话不存在' }, 404);
+            if (fdet.intake) return json({ error: '该会话已生成预检单', intake: fdet.intake }, 409);
+            var fnew = createIntakeFor(fdet.thread);
+            fdet.intake = fnew;
+            fdet.thread.intake_id = fnew.id;
+            fdet.thread.intake_completeness = fnew.completeness;
+            syncThreadRow(fdet);
+            return json({ msg: '预检单已生成', intake: fnew });
+        }
+        var ig = p.match(/^\/intake\/(\d+)$/);
+        if (ig) {
+            var iform = findIntake(ig[1]);
+            if (!iform) return json({ error: '预检单不存在' }, 404);
+            if (method === 'GET') return json({ form: iform });
+            if (method === 'PUT') {
+                var rawPut = body && body.data !== undefined ? body.data : (body || {});
+                updateIntakeRow(iform, rawPut);
+                recalcIntake();
+                return json({ form: iform, msg: '预检单已保存' });
+            }
+        }
+        var ih5 = p.match(/^\/intake-h5\/([^/]+)$/);
+        if (ih5) {
+            var ifh = findIntakeByToken(decodeURIComponent(ih5[1]));
+            if (!ifh) return json({ error: '预检链接无效或已失效' }, 404);
+            if (method === 'GET') return json(publicIntake(ifh));
+            if (method === 'PUT') {
+                var raw5 = body && body.data !== undefined ? body.data : (body || {});
+                updateIntakeRow(ifh, raw5);
+                recalcIntake();
+                return json(Object.assign({ msg: '已提交，到院后请向前台出示' }, publicIntake(ifh)));
+            }
+        }
+
         /* ---- 叫号 ---- */
         if (p === '/queue/display') { if (!db.display) recomputeDisplay(); return json(db.display); }
         if (p === '/queue/today') return json(db.queueToday);
@@ -416,15 +945,27 @@
             var no = 'A' + String((db.queueToday.rows || []).length + 1).padStart(3, '0');
             var row = {
                 id: nextId(db.queueToday.rows), ticket_no: no, status: '等待',
-                room: '待分配', created_at: new Date().toISOString(),
+                room: '待分配', priority: (body && body.priority) || 'P2',
+                created_at: new Date().toISOString(),
                 pet_name: (body && body.pet_name) || '演示宠物',
                 owner_name: (body && body.owner_name) || '演示主人',
-                doctor_name: (body && body.doctor_name) || '—'
+                doctor_name: (body && body.doctor_name) || '—',
+                msg: '签到成功'
             };
             db.queueToday.rows.push(row);
             db.queueToday.waiting = db.queueToday.rows.filter(function (r) { return r.status === '等待'; }).length;
             recomputeDisplay();
             return json(row);
+        }
+        var pq = p.match(/^\/queue\/(\d+)\/priority$/);
+        if (pq && method === 'POST') {
+            var tgt = (db.queueToday.rows || []).filter(function (r) { return String(r.id) === pq[1]; })[0];
+            if (!tgt) return json({ error: '号票不存在' }, 404);
+            if (tgt.status === '完成') return json({ error: '已完成的号票不可修改优先级' }, 400);
+            if (!/^P[0-3]$/.test((body && body.priority) || '')) return json({ error: '优先级只能是 P0–P3' }, 400);
+            tgt.priority = body.priority;
+            recomputeDisplay();
+            return json({ ok: true, msg: '优先级已改为 ' + body.priority, priority: body.priority });
         }
         var act = p.match(/^\/queue\/(\d+)\/(call|skip|complete)$/);
         if (act) {

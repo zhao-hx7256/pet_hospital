@@ -150,8 +150,9 @@
 
         <h1>把一家宠物医院的<br><span>分诊、就诊、收费</span><br>真正跑通</h1>
         <div class="sub">
-            一个可运行的全栈系统：4 类角色、52 个接口、21 节点 AI 导诊工作流。<br>
-            重点不在页面数量，而在 AI 出错时系统怎么兜住。
+            一个可运行的全栈系统：4 类角色、85 个接口、21 节点导诊工作流。<br>
+            v1.2 面向院内接待：咨询工作台、预约工单、预检单与叫号优先级。<br>
+            重点不在页面数量，而在 AI 出错时怎么兜住、接待怎么落到工单。
         </div>
 
         <div style="margin-top:12mm;display:grid;gap:3mm;max-width:150mm">
@@ -161,7 +162,7 @@
             </div>
             <div style="display:flex;gap:4mm;align-items:baseline;border-left:2px solid rgba(127,209,196,.5);padding-left:4mm">
                 <b style="color:#7FD1C4;font-size:9pt;letter-spacing:1px;white-space:nowrap">员工侧</b>
-                <span style="color:#CFE7E2;font-size:10pt">前台、医生、药房、管理员四种角色，权限落在服务端</span>
+                <span style="color:#CFE7E2;font-size:10pt">前台、医生、药房、管理员四种角色；咨询 / 工单 / 预检 / 叫号 / 驾驶舱</span>
             </div>
             <div style="display:flex;gap:4mm;align-items:baseline;border-left:2px solid rgba(127,209,196,.5);padding-left:4mm">
                 <b style="color:#7FD1C4;font-size:9pt;letter-spacing:1px;white-space:nowrap">AI 侧</b>
@@ -175,13 +176,13 @@
         </div>
 
         <div class="meta">
-            <div><b>219</b><span>自动化测试</span></div>
+            <div><b>377</b><span>自动化测试</span></div>
             <div><b>30/30</b><span>导诊评测用例</span></div>
-            <div><b>2.4k / 5.3k</b><span>后端 / 前端代码行</span></div>
-            <div><b>v1.1</b><span>版本</span></div>
+            <div><b>4.6k / 8.0k</b><span>后端 / 前端代码行</span></div>
+            <div><b>v1.2</b><span>版本</span></div>
         </div>
 
-        <div class="note">作品集 · 2026 年 11 月 · 个人项目（含 AI 协作，需求、架构与验收由本人负责）</div>
+        <div class="note">作品集 · 2026 年 12 月 · 个人项目（含 AI 协作，需求、架构与验收由本人负责）</div>
     </div>
 </section>
 
@@ -191,26 +192,27 @@
     <h2>这个项目是什么</h2>
     <p class="lead">
         面向中小型宠物医院的一套 Web 系统，包含员工后台（前台 / 医生 / 药房 / 管理员）、宠物主人自助端，
-        以及一个接入 Dify 的智能导诊助手。数据全部落在 MySQL，接口由 Express 提供，前端不依赖框架。
+        以及一个接入 Dify 的智能导诊助手。v1.2 按一线调研的痛点改版为纯 B 端院内接待工作台：
+        多渠道咨询先由急症规则与 FAQ 分流，再落到预约工单、预检单、叫号优先级与经营驾驶舱。数据全部落在 MySQL，接口由 Express 提供，前端不依赖框架。
     </p>
 
     <div class="stats">
         <div class="stat"><b>4</b><span>角色 · 权限两层校验</span></div>
-        <div class="stat"><b>52</b><span>REST 接口</span></div>
-        <div class="stat"><b>770</b><span>演示就诊记录</span></div>
-        <div class="stat"><b>74.9%</b><span>演示数据复诊率</span></div>
+        <div class="stat"><b>85</b><span>REST 接口</span></div>
+        <div class="stat"><b>16</b><span>张表 · 参数化查询</span></div>
+        <div class="stat"><b>377</b><span>项自动化测试</span></div>
     </div>
 
     <div class="cols">
         <div class="card">
             <h3>我做了什么</h3>
             <ul class="tight">
-                <li>梳理业务链路，定义角色、权限边界与 52 个接口</li>
-                <li>设计数据库，写主人端与后台的全部页面</li>
+                <li>梳理业务链路，定义角色、权限边界与 85 个接口</li>
+                <li>设计数据库（16 张表），写主人端与后台的全部页面</li>
                 <li>搭 Dify 导诊工作流，写 30 条评测用例</li>
-                <li>查 4 类竞品，定出"主人侧入口 + 闭环"的位置</li>
-                <li>实测 token 成本，设计三层指标与 6 条红线</li>
-                <li>生成演示数据、分页改造、219 项回归测试</li>
+                <li>改版 B 端接待工作台：咨询、工单、预检、叫号优先级、驾驶舱、夜间晨报</li>
+                <li>查 4 类竞品，做一线痛点调研，定出"院内可控入口 + 闭环"的位置</li>
+                <li>实测 token 成本，设计三层指标与 6 条红线；生成演示数据与 377 项回归测试</li>
             </ul>
         </div>
         <div class="card">
@@ -224,19 +226,19 @@
         </div>
     </div>
 
-    <h3>一分钟看懂链路</h3>
+    <h3>一分钟看懂链路（v1.2 院内接待）</h3>
     <div class="flow">
-        <div class="step"><b>导诊</b><span>症状 → 紧急度 + 科室</span></div>
+        <div class="step"><b>接待</b><span>电话/微信/美团/抖音<br>规则分流 + FAQ</span></div>
         <div class="arrow">→</div>
-        <div class="step"><b>预约</b><span>选宠物 / 医生 / 时间</span></div>
+        <div class="step"><b>分诊</b><span>急症 0 次模型调用<br>科室 / 优先级 P0–P3</span></div>
         <div class="arrow">→</div>
-        <div class="step"><b>签到</b><span>取号进入叫号队列</span></div>
+        <div class="step"><b>工单</b><span>渠道单号幂等<br>冲突检测 + 状态机</span></div>
         <div class="arrow">→</div>
-        <div class="step"><b>接诊</b><span>病历 + 处方</span></div>
+        <div class="step"><b>预检</b><span>一次性 H5 链接<br>缺项与红旗预警</span></div>
         <div class="arrow">→</div>
-        <div class="step"><b>收费</b><span>账单三分项对账</span></div>
+        <div class="step"><b>接诊</b><span>P0 绿色通道<br>叫号大屏同步</span></div>
         <div class="arrow">→</div>
-        <div class="step"><b>回访</b><span>复诊链 + 主人端可见</span></div>
+        <div class="step"><b>复盘</b><span>账单三分项<br>驾驶舱 + 夜间晨报</span></div>
     </div>
 
     <h3>本期明确不做的事</h3>
@@ -371,10 +373,10 @@
     <div class="card" style="padding:5mm">
         <div style="display:grid;grid-template-columns:1fr;gap:3mm;font-size:9pt">
             <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:3mm">
-                <div style="border:1px solid var(--line);border-radius:2mm;padding:3mm;text-align:center;background:#FBFDFC"><b>主人自助端</b><br><span style="color:var(--mut);font-size:8pt">预约 / 记录 / 账单 / 导诊</span></div>
-                <div style="border:1px solid var(--line);border-radius:2mm;padding:3mm;text-align:center;background:#FBFDFC"><b>员工后台</b><br><span style="color:var(--mut);font-size:8pt">前台 / 医生 / 药房 / 管理员</span></div>
-                <div style="border:1px solid var(--line);border-radius:2mm;padding:3mm;text-align:center;background:#FBFDFC"><b>叫号工作台</b><br><span style="color:var(--mut);font-size:8pt">员工 · 按医生分组</span></div>
-                <div style="border:1px solid var(--line);border-radius:2mm;padding:3mm;text-align:center;background:#FBFDFC"><b>AI 助手</b><br><span style="color:var(--mut);font-size:8pt">导诊 / 经营分析</span></div>
+                <div style="border:1px solid var(--line);border-radius:2mm;padding:3mm;text-align:center;background:#FBFDFC"><b>咨询工作台</b><br><span style="color:var(--mut);font-size:8pt">多渠道会话 · 规则分流 · 建议稿</span></div>
+                <div style="border:1px solid var(--line);border-radius:2mm;padding:3mm;text-align:center;background:#FBFDFC"><b>预约工单中心</b><br><span style="color:var(--mut);font-size:8pt">渠道幂等 · 冲突检测 · 状态机</span></div>
+                <div style="border:1px solid var(--line);border-radius:2mm;padding:3mm;text-align:center;background:#FBFDFC"><b>预检 H5 / 叫号</b><br><span style="color:var(--mut);font-size:8pt">一次性 token · P0–P3 优先级</span></div>
+                <div style="border:1px solid var(--line);border-radius:2mm;padding:3mm;text-align:center;background:#FBFDFC"><b>驾驶舱 / AI</b><br><span style="color:var(--mut);font-size:8pt">接待 KPI · 夜间晨报 · 导诊</span></div>
             </div>
             <div style="text-align:center;color:#A9C4BF">↓ &nbsp; HTTP + JWT（kind = staff / owner）&nbsp; ↓</div>
             <div style="border:1px solid var(--teal);border-radius:2mm;padding:4mm;background:var(--teal-l)">
@@ -387,9 +389,9 @@
                 </div>
             </div>
             <div style="display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:3mm">
-                <div style="border:1px solid var(--line);border-radius:2mm;padding:3mm;text-align:center"><b>MySQL 8</b><br><span style="color:var(--mut);font-size:8pt">9 张核心表 · 参数化查询</span></div>
+                <div style="border:1px solid var(--line);border-radius:2mm;padding:3mm;text-align:center"><b>MySQL 8</b><br><span style="color:var(--mut);font-size:8pt">16 张表 · 参数化查询</span></div>
                 <div style="border:1px solid var(--line);border-radius:2mm;padding:3mm;text-align:center"><b>Dify 工作流</b><br><span style="color:var(--mut);font-size:8pt">导诊 21 节点 / 分析</span></div>
-                <div style="border:1px solid var(--line);border-radius:2mm;padding:3mm;text-align:center"><b>本地知识库</b><br><span style="color:var(--mut);font-size:8pt">院内指南 / 科室 / 药品 / 分诊</span></div>
+                <div style="border:1px solid var(--line);border-radius:2mm;padding:3mm;text-align:center"><b>本地知识库</b><br><span style="color:var(--mut);font-size:8pt">FAQ / 院内指南 / 科室</span></div>
             </div>
         </div>
     </div>
@@ -404,7 +406,12 @@
         <tr><td>收费 / 账单</td><td>读写</td><td>读写</td><td>—</td><td>—</td><td>仅本人 · 只读</td></tr>
         <tr><td>药品库存</td><td>读写</td><td>—</td><td>—</td><td>读写</td><td>—</td></tr>
         <tr><td>医生资料</td><td>读写</td><td>只读</td><td>只读</td><td>只读</td><td>只读</td></tr>
-        <tr><td>叫号</td><td>读写</td><td>读写</td><td>读写</td><td>—</td><td>—</td></tr>
+        <tr><td>叫号 / 大屏</td><td>读写</td><td>读写</td><td>读写</td><td>—</td><td>—</td></tr>
+        <tr><td>咨询工作台</td><td>读写</td><td>读写</td><td>读写</td><td>—</td><td>—</td></tr>
+        <tr><td>预约工单</td><td>读写</td><td>读写</td><td>—</td><td>—</td><td>—</td></tr>
+        <tr><td>预检单 / H5</td><td>读写</td><td>读写</td><td>读写</td><td>—</td><td>仅本人 · 凭 token</td></tr>
+        <tr><td>规则与知识设置</td><td>读写</td><td>读写</td><td>—</td><td>—</td><td>—</td></tr>
+        <tr><td>经营驾驶舱接口</td><td>只读</td><td>只读</td><td>只读</td><td>只读</td><td>—（403）</td></tr>
     </table>
 
     <div class="cols" style="margin-top:3mm">
@@ -415,7 +422,7 @@
         </div>
         <div class="card">
             <h3>不用 ORM 的理由</h3>
-            <p>9 张表的关联查询用 SQL 更直观，也符合课程要求。全部参数化，没有一处字符串拼接。</p>
+            <p>16 张表的关联查询用 SQL 更直观，也符合课程要求。全部参数化，没有一处字符串拼接。</p>
         </div>
     </div>
 
@@ -745,13 +752,13 @@
         追求的是同一屏能看多少行、金额能不能一眼对齐、危险状态能不能立刻看见。
     </p>
 
-    <div class="shot" style="width:86%;margin:0 auto"><img src="shots/s1-dashboard.png" alt="控制台"></div>
-    <div class="shot-cap"><b>图 6</b>　控制台：四个关键指标 + 最近预约 + 库存待办 + 近 12 个月收入。与主人端共用同一套深青色板。</div>
+    <div class="shot" style="width:86%;margin:0 auto"><img src="shots/s1-dashboard.png" alt="经营驾驶舱"></div>
+    <div class="shot-cap"><b>图 6</b>　经营驾驶舱：自动处理率 / 改判率 / 爽约率 / 预检完整度等 8 个接待 KPI + 每日咨询与自动处理 + 渠道与优先级 + 24 小时时段热力。</div>
 
     <div class="cols" style="margin-top:1mm">
         <div>
             <div class="shot"><img src="shots/s2-queue.png" alt="叫号工作台"></div>
-            <div class="shot-cap"><b>图 7</b>　叫号工作台：签到、叫号、过号、完成，5 秒自动刷新。</div>
+            <div class="shot-cap"><b>图 7</b>　叫号工作台：按医生分组，P0–P3 优先级徽章，5 秒自动刷新。</div>
         </div>
         <div>
             <div class="shot"><img src="shots/s4-bills.png" alt="收费管理"></div>
@@ -770,10 +777,10 @@
 <!-- ================= 09 界面：员工端 B ================= -->
 <section class="page">
     <div class="kicker">10 / 界面</div>
-    <h2>叫号工作台：状态机只允许三条路</h2>
+    <h2>叫号工作台与候诊大屏：谁先看由规则决定</h2>
     <p class="lead">
-        候诊号票只有「等待 → 叫号中 → 就诊中 → 已完成」，外加一条「过号」。
-        工作台按医生分组，前台和医生看到同一份队列，但「该叫谁」由状态机决定，不由人记。
+        候诊号票只有「等待 → 叫号中 → 就诊中 → 已完成」，外加一条「过号」；
+        v1.2 增加 P0–P3 优先级：急症规则命中或前台改判的 P0 号票自动置顶，并同步到免登录候诊大屏（只显示号票、诊室、宠物名，不泄露手机号）。
     </p>
 
     <div class="shot" style="width:89%;margin:0 auto"><img src="shots/s2-queue.png" alt="叫号工作台"></div>
@@ -783,42 +790,118 @@
         <div class="card">
             <h3>一位医生只叫一个号</h3>
             <p>叫下一位时，上一位自动置为过号——这条规则写在接口里，不靠操作员记得点「完成」。
-            并发点两次也不会出现两个「叫号中」。</p>
+            并发点两次也不会出现两个「叫号中」；大屏 5 秒轮询同步，无需 WebSocket。</p>
         </div>
         <div class="card">
-            <h3>轮询而不推流</h3>
-            <p>工作台 5 秒刷新一次队列。这个业务不需要 WebSocket，
-            轮询足够，断网恢复后自动追上。</p>
+            <h3>急症优先不是口号</h3>
+            <p>P0 急症在队列排序与候诊大屏都排在最前，大屏对 P0 整行暖色高亮并单独统计「待诊急症数」。
+            优先级修改有角色校验，已完成号票不可再改。</p>
         </div>
     </div>
 
     <h3>每个页面只回答一个问题</h3>
     <table style="margin-top:1mm">
         <tr><th style="width:24%">页面</th><th>只回答</th></tr>
-        <tr><td>控制台</td><td>今天整体怎么样，有没有需要马上处理的事</td></tr>
-        <tr><td>预约管理</td><td>今天谁来、几点来、到了没有</td></tr>
-        <tr><td>叫号工作台</td><td>现在该叫谁</td></tr>
-        <tr><td>就诊记录</td><td>这只宠物之前看过什么病、用过什么药</td></tr>
+        <tr><td>经营驾驶舱</td><td>近 7 天接待效率怎样，哪条规则该补、哪张单有冲突</td></tr>
+        <tr><td>咨询工作台</td><td>这条咨询该怎么回、要不要转人工、需不需要改判</td></tr>
+        <tr><td>预约工单</td><td>各渠道来的预约有没有重复、冲突，到哪一步了</td></tr>
+        <tr><td>预检单</td><td>主人到院前还缺哪些信息、有没有红旗症状</td></tr>
+        <tr><td>叫号工作台</td><td>现在该叫谁，谁最急</td></tr>
         <tr><td>收费管理</td><td>这单收多少、收了没有</td></tr>
-        <tr><td>药品库存</td><td>什么快没了、什么快过期了</td></tr>
     </table>
     <div class="footmark">宠物医院智慧诊疗系统 · 作品集</div>
     <div class="pgnum">13</div>
 </section>
 
+<!-- ================= 10 界面：B 端工作台 A ================= -->
+<section class="page">
+    <div class="kicker">10 / B 端工作台</div>
+    <h2>调研后改版：让 AI 落到工单和待办上</h2>
+    <p class="lead">
+        一线调研暴露的问题不是"AI 不够聪明"，而是前台重复咨询多、分诊靠经验、多渠道预约手工抄单会漏单、
+        接诊前反复盘问、夜间无人值守。改版把系统定位收为<b>面向中小宠物医院的院内接待工作台</b>：
+        员工优先、规则保底、人工在环、可量化，主人端只保留受控的预检 H5 入口。
+    </p>
+
+    <div class="shot" style="width:88%;margin:0 auto"><img src="shots/s10-consult.png" alt="咨询工作台"></div>
+    <div class="shot-cap"><b>图 10</b>　咨询工作台：左列多渠道会话（按优先级与状态排序），中间对话与建议稿，右列分诊卡、客户档案与预检单。</div>
+
+    <h3>五个痛点对应的系统落点</h3>
+    <table style="margin-top:1mm">
+        <tr><th style="width:30%">一线痛点</th><th>系统怎么接</th></tr>
+        <tr><td>重复问题占掉前台大量时间</td><td>FAQ 关键词匹配，纯院内问题自动发送并计数；症状类只生成建议稿，由前台确认</td></tr>
+        <tr><td>急症与普通号混在一起</td><td>6 组急症规则 0 次模型调用直接短路（排除"以前抽搐、现在正常"），标记 P0 并进入优先级队列</td></tr>
+        <tr><td>多渠道预约靠手抄，漏单错单</td><td>渠道 + 外部单号唯一约束幂等导入；同宠物 30 分钟、非营业时间、医生时段约满自动标冲突</td></tr>
+        <tr><td>接诊前把同样的问题再问一遍</td><td>咨询槽位自动生成预检单；缺项标"待补问"，红旗症状（便血、抽搐等）高亮预警</td></tr>
+        <tr><td>夜间咨询没人接，又不能乱答</td><td>21:00–09:00 只做信息收集不做结论，次日生成夜间晨报供前台跟进</td></tr>
+    </table>
+
+    <div class="quote" style="margin-bottom:0">
+        <p><b>和 C 端助手最大的区别：</b>AI 的每条输出都有"落点"——自动回复、建议稿、预检单、工单或晨报待办；
+        并且每次运行都写入 <code>ai_run_log</code>，命中哪条规则、调了几次模型、有没有被人工改判，驾驶舱直接算得出。</p>
+    </div>
+    <div class="footmark">宠物医院智慧诊疗系统 · 作品集</div>
+    <div class="pgnum">14</div>
+</section>
+
+<!-- ================= 10 界面：B 端工作台 B ================= -->
+<section class="page">
+    <div class="kicker">10 / B 端工作台</div>
+    <h2>把咨询接成一张工单：幂等、冲突与预检</h2>
+    <p class="lead">
+        咨询会话确认后一键转成预约工单，自动带出主人、宠物、科室与建议服务，并生成预检单；
+        同一渠道重复导入不会重复建单，时间冲突会在列表中直接标出，由前台决定是否忽略。
+    </p>
+
+    <div class="shot" style="width:88%;margin:0 auto"><img src="shots/s11-workorders.png" alt="预约工单中心"></div>
+    <div class="shot-cap"><b>图 11</b>　预约工单中心：渠道徽章与外部单号、档案匹配状态、预检单完整度、冲突提示，以及按状态流转的操作按钮。</div>
+
+    <div style="display:grid;grid-template-columns:1.15fr .85fr;gap:4mm;align-items:start">
+        <div>
+            <div class="shot"><img src="shots/s12-intake.png" alt="预检单"></div>
+            <div class="shot-cap"><b>图 12</b>　预检单：完整度进度条、红旗预警；可复制一次性 H5 链接发给主人自助补全。</div>
+        </div>
+        <div class="dark-plate">
+            <img src="shots/s9-display.png" alt="候诊大屏">
+            <div class="shot-cap" style="color:#9CC8C0;margin:1.5mm 1mm 0"><b style="color:#fff">图 13</b>　候诊大屏：免登录只读，显示正在就诊、等待、下一位与预计等待；P0 急症整行高亮。</div>
+        </div>
+    </div>
+
+    <div class="cols" style="margin-top:1mm">
+        <div class="card">
+            <h3>三个容易做错的地方</h3>
+            <ul class="tight">
+                <li><b>幂等靠数据库唯一键</b>：<code>(channel, channel_ref)</code> 唯一索引，重复导入返回已存在单号而不是新建</li>
+                <li><b>冲突只提示不拦截</b>：冲突工单仍可确认，但确认前必须二次确认并记录冲突原因</li>
+                <li><b>预检 H5 不暴露内部 ID</b>：一次性 token、手机号脱敏、只返回预检字段，无需登录但不可枚举</li>
+            </ul>
+        </div>
+        <div class="card">
+            <h3>工单状态机</h3>
+            <p style="font-size:9pt"><code>待确认 → 已确认 → 已到院 → 就诊中 → 已完成</code>，
+            分支为 <code>已取消</code> 与 <code>爽约</code>（必填原因）。确认时写入 <code>appointment</code>，
+            爽约原因进入驾驶舱统计；状态转移全部在服务端校验，测试覆盖越权与非法跳转。</p>
+        </div>
+    </div>
+    <div class="footmark">宠物医院智慧诊疗系统 · 作品集</div>
+    <div class="pgnum">15</div>
+</section>
+
 <!-- ================= 09 工程质量 ================= -->
 <section class="page">
     <div class="kicker">11 / 工程质量</div>
-    <h2>219 项测试，和一串"改出来的"问题</h2>
+    <h2>377 项测试，和一串"改出来的"问题</h2>
 
     <table>
         <tr><th style="width:30%">测试套件</th><th style="width:10%">数量</th><th>覆盖内容</th></tr>
         <tr><td><code>npm test</code></td><td class="num">55</td><td>登录鉴权、增删改查、库存预警、级联删除保护、账单作废</td></tr>
         <tr><td><code>npm run test:ui</code></td><td class="num">53</td><td>jsdom 真实渲染：弹窗、分页、金额一致性</td></tr>
-        <tr><td><code>npm run test:portal</code></td><td class="num">45</td><td>主人端接口 + 权限矩阵（前台 / 药房 / 医生越权）</td></tr>
+        <tr><td><code>npm run test:portal</code></td><td class="num">51</td><td>主人端接口、权限越权、叫号队列与大屏免登录脱敏</td></tr>
         <tr><td><code>npm run test:portal-ui</code></td><td class="num">26</td><td>主人端页面交互：添加宠物弹窗四种关闭方式</td></tr>
         <tr><td><code>npm run test:paging</code></td><td class="num">24</td><td>翻页不重不漏、非法参数兜底、搜索与筛选组合</td></tr>
         <tr><td><code>npm run test:triage</code></td><td class="num">16</td><td>导诊对话：停车、楼层、医保、医生推荐与按钮状态</td></tr>
+        <tr><td><code>npm run test:workbench</code></td><td class="num">99</td><td>急症规则与历史排除、FAQ 自动/建议稿、4 轮追问、改判回填、工单幂等/冲突/状态机、预检 H5、夜间晨报、权限边界</td></tr>
+        <tr><td><code>npm run test:workbench-ui</code></td><td class="num">53</td><td>新页面 jsdom 渲染：咨询三栏、工单/预检弹窗、设置与叫号优先级</td></tr>
     </table>
 
     <h3>三个真实 bug，和它们的根因</h3>
@@ -850,7 +933,7 @@
         </div>
     </div>
     <div class="footmark">宠物医院智慧诊疗系统 · 作品集</div>
-    <div class="pgnum">14</div>
+    <div class="pgnum">16</div>
 </section>
 
 <!-- ================= 10 复盘 ================= -->
@@ -907,7 +990,7 @@
         评测明细：<b>docs/eval-triage-2026-11-23.json</b>　·　工作流脚本：<b>scripts/build_triage_flow_v2.py</b>
     </p>
     <div class="footmark">宠物医院智慧诊疗系统 · 作品集</div>
-    <div class="pgnum">15</div>
+    <div class="pgnum">17</div>
 </section>
 
 </body>

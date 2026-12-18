@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <script src="js/cloud-config.js"></script>
+  <script src="js/sdk/workbuddy-cloud.js"></script>
+  <script src="js/cloud.js"></script>
+  <script src="js/kb.js"></script>
+  <script src="js/triage.js"></script>
+  <script src="fixtures.js"></script>
+  <script src="js/demo-api.js"></script>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>预约工单中心 - 宠物医院院内工作台</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .wo-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 18px; flex-wrap: wrap; }
+        .wo-top h2 { font-size: 20px; color: var(--text); display: flex; align-items: center; gap: 8px; }
+        .wo-top .sub { font-size: 12.5px; color: var(--muted); font-weight: 400; margin-left: 4px; }
+        .wo-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+        .wo-kpis { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; margin-bottom: 16px; }
+        .wo-kpi { background: #fff; border-radius: 10px; padding: 14px 16px; box-shadow: var(--shadow); border: 1px solid transparent; }
+        .wo-kpi .k { font-size: 12px; color: var(--muted); }
+        .wo-kpi .v { font-size: 24px; font-weight: 700; margin-top: 4px; color: var(--text); }
+        .wo-kpi .v small { font-size: 12px; font-weight: 400; color: var(--muted); margin-left: 3px; }
+        .wo-kpi.warn { border-color: #f0dcb4; background: #fffdf7; }
+        .wo-kpi.warn .v { color: #C77C28; }
+        .wo-kpi.danger { border-color: #f3c1bb; background: #fffafa; }
+        .wo-kpi.danger .v { color: #C0453C; }
+        .wo-filters { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
+        .wo-filters select, .wo-filters input[type=text] { padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; font-size: 13px; font-family: inherit; background: #fff; outline: none; }
+        .wo-filters input[type=text] { width: 240px; }
+        .wo-filter-check { display: flex; align-items: center; gap: 5px; font-size: 13px; color: var(--muted); cursor: pointer; }
+        .ch-badge { display: inline-block; font-size: 11px; padding: 2px 7px; border-radius: 9px; font-weight: 600; white-space: nowrap; }
+        .ch-美团 { background: #fff1d6; color: #9a6200; }
+        .ch-抖音 { background: #e8ecf8; color: #2f3f7a; }
+        .ch-微信 { background: #e2f4e9; color: #1a6b3d; }
+        .ch-电话 { background: #f0f0f0; color: #4a4a4a; }
+        .ch-到店 { background: #e3f1f0; color: #0f5e57; }
+        .ch-转介绍 { background: #f6e9f5; color: #7a3670; }
+        .st-badge { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 9px; font-weight: 600; white-space: nowrap; }
+        .wo-待确认 { background: #fff3cd; color: #856404; }
+        .wo-已确认 { background: #d9f2ee; color: #0f6b5c; }
+        .wo-已到院 { background: #e3eefc; color: #244f8a; }
+        .wo-就诊中 { background: #e8e1f8; color: #51378f; }
+        .wo-已完成 { background: #d4edda; color: #155724; }
+        .wo-爽约 { background: #f8d7da; color: #721c24; }
+        .wo-已取消 { background: #eef0f2; color: #51606f; }
+        .conflict-tag { display: inline-block; font-size: 11px; padding: 2px 7px; border-radius: 6px; background: #fdecea; color: #9c322a; border: 1px solid #f3c1bb; white-space: nowrap; cursor: help; }
+        .ok-tag { font-size: 11px; color: #93a5a3; }
+        .wo-row-conflict td { background: #fffaf9; }
+        .wo-sub { font-size: 11px; color: #8a9a98; display: block; margin-top: 2px; }
+        .intake-link { font-size: 11.5px; color: var(--primary); text-decoration: none; white-space: nowrap; }
+        .intake-link:hover { text-decoration: underline; }
+        .progress-mini { width: 46px; height: 5px; background: #e9efee; border-radius: 3px; display: inline-block; vertical-align: middle; margin-right: 4px; overflow: hidden; }
+        .progress-mini i { display: block; height: 100%; background: var(--primary); border-radius: 3px; }
+        .progress-mini i.warn { background: var(--warning); }
+        .modal-content.wide { width: 740px; }
+        .import-sample { background: #f6f9f8; border: 1px dashed #cfe0dc; border-radius: 8px; padding: 10px 12px; font-size: 12px; color: #516a67; white-space: pre-wrap; line-height: 1.7; margin-top: 8px; font-family: Consolas, 'Courier New', monospace; }
+        .import-result { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 12px; }
+        .import-line { font-size: 12.5px; padding: 4px 0; color: #516a67; }
+        .import-line.bad { color: #a63b31; }
+        .import-line.good { color: #1F8A70; }
+        .btn-sm:disabled { opacity: .5; cursor: not-allowed; }
+        @media (max-width: 1200px) { .wo-kpis { grid-template-columns: repeat(3, 1fr); } }
+        @media (max-width: 760px) { .wo-kpis { grid-template-columns: repeat(2, 1fr); } }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🏥 宠物医院 · 院内工作台</h1>
+        <div class="user-info">
+            <span>👤 <span id="userName"></span>（<span id="userRole"></span>）</span>
+            <span class="logout">退出登录</span>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="sidebar" id="sidebar"></div>
+        <div class="main">
+            <div class="wo-top">
+                <h2>🗂️ 预约工单中心 <span class="sub">多渠道来源统一收口 · 同宠物同时段冲突检测 · 状态闭环</span></h2>
+                <div class="wo-actions">
+                    <button class="btn" id="importBtn">📥 渠道导入</button>
+                    <button class="btn btn-primary" id="newBtn">➕ 新建工单</button>
+                    <button class="btn" id="refreshBtn">🔄 刷新</button>
+                </div>
+            </div>
+
+            <div class="wo-kpis" id="kpis"></div>
+
+            <div class="panel">
+                <div class="wo-filters">
+                    <select id="fStatus"><option value="">全部状态</option></select>
+                    <select id="fChannel"><option value="">全部渠道</option></select>
+                    <label class="wo-filter-check"><input type="checkbox" id="fConflict"> 只看冲突工单</label>
+                    <input type="text" id="fSearch" placeholder="🔍 工单号 / 姓名 / 手机 / 宠物 / 外部单号">
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>工单号 / 来源</th>
+                                <th>主人 / 电话</th>
+                                <th>宠物</th>
+                                <th>服务 / 科室</th>
+                                <th>预约时间</th>
+                                <th>状态</th>
+                                <th>预检单</th>
+                                <th>冲突</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="orderTable"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 新建工单 -->
+    <div class="modal" id="newModal">
+        <div class="modal-content wide">
+            <div class="modal-header"><h3>新建预约工单</h3><span class="close-btn" data-close>&times;</span></div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="req">渠道</label>
+                    <select id="nChannel"></select>
+                </div>
+                <div class="form-group">
+                    <label>渠道外部单号</label>
+                    <input id="nRef" maxlength="64" placeholder="美团 / 抖音订单号，可留空">
+                    <div class="form-hint">同一渠道 + 同一外部单号只会存一次，重复导入自动跳过。</div>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="req">联系人</label>
+                    <input id="nName" maxlength="30" placeholder="例如：张伟">
+                </div>
+                <div class="form-group">
+                    <label class="req">手机号</label>
+                    <input id="nPhone" maxlength="20" placeholder="11 位手机号，用于匹配档案">
+                </div>
+                <div class="form-group">
+                    <label class="req">宠物名</label>
+                    <input id="nPet" maxlength="30" placeholder="例如：煤球">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="req">服务类型</label>
+                    <select id="nService"></select>
+                </div>
+                <div class="form-group">
+                    <label>建议科室（可选）</label>
+                    <input id="nDept" maxlength="30" placeholder="例如：内科 / 外科">
+                </div>
+                <div class="form-group">
+                    <label>指定医生</label>
+                    <select id="nDoctor"><option value="">暂不指定</option></select>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>预约时间</label>
+                    <input type="datetime-local" id="nTime">
+                </div>
+                <div class="form-group">
+                    <label>备注</label>
+                    <input id="nNote" maxlength="200" placeholder="例如：平台已付款、客户指定医生">
+                </div>
+            </div>
+            <div style="display:flex;gap:10px;justify-content:flex-end;">
+                <button class="btn" data-close>取消</button>
+                <button class="btn btn-primary" id="nSubmit">创建工单</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 渠道导入 -->
+    <div class="modal" id="importModal">
+        <div class="modal-content wide">
+            <div class="modal-header"><h3>渠道订单导入</h3><span class="close-btn" data-close>&times;</span></div>
+            <div class="form-hint" style="margin-bottom:10px">
+                支持从美团 / 抖音 / 微信等后台复制订单行，每行一条，列顺序固定：
+                渠道, 外部单号, 主人, 手机号, 宠物, 服务类型, 预约时间, 备注（后两列可省略）。支持 CSV 或 Tab 分隔。
+            </div>
+            <div class="form-group">
+                <label class="req">粘贴订单行</label>
+                <textarea id="importText" rows="8" style="font-family:Consolas,'Courier New',monospace;font-size:12.5px;" placeholder="渠道,外部单号,主人,手机号,宠物,服务类型,预约时间,备注"></textarea>
+                <div class="import-sample" id="importSample"></div>
+                <button class="btn" type="button" id="fillSampleBtn" style="margin-top:8px;padding:5px 10px;font-size:12px;">填入示例</button>
+            </div>
+            <div style="display:flex;gap:10px;justify-content:flex-end;">
+                <button class="btn" data-close>关闭</button>
+                <button class="btn btn-primary" id="importSubmit">开始解析并导入</button>
+            </div>
+            <div class="import-result" id="importResult" style="display:none"></div>
+        </div>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script>
+    (function () {
+        if (!App.initPage('workorders')) return;
+        const $ = id => document.getElementById(id);
+        const esc = App.escapeHtml;
+        let meta = { channels: [], service_types: [], statuses: [] };
+        let doctors = [];
+        let rows = [];
+
+        const STATUS_FLOW = {
+            '待确认': [{ act: 'confirm', text: '确认', cls: 'btn-success' }, { act: 'cancel', text: '取消', cls: 'btn-danger' }],
+            '已确认': [{ act: 'arrive', text: '到院', cls: 'btn-primary' }, { act: 'noshow', text: '爽约', cls: 'btn-warning' }, { act: 'cancel', text: '取消', cls: 'btn-danger' }],
+            '已到院': [{ act: 'start', text: '开始就诊', cls: 'btn-primary' }, { act: 'done', text: '完成', cls: 'btn-success' }],
+            '就诊中': [{ act: 'done', text: '完成', cls: 'btn-success' }]
+        };
+        const ACT_TO_STATUS = { confirm: '已确认', arrive: '已到院', start: '就诊中', done: '已完成', noshow: '爽约', cancel: '已取消' };
+
+        function fmtTime(v) {
+            if (!v) return '<span class="ok-tag">待定</span>';
+            const s = String(v);
+            if (/T/.test(s)) return App.fmtDateTime(s);
+            return s.slice(0, 16);
+        }
+
+        async function loadMeta() {
+            try {
+                meta = await App.api('/workorders/meta');
+                $('fStatus').innerHTML = '<option value="">全部状态</option>' + meta.statuses.map(s => '<option>' + s + '</option>').join('');
+                $('fChannel').innerHTML = '<option value="">全部渠道</option>' + meta.channels.map(c => '<option>' + c + '</option>').join('');
+                $('nChannel').innerHTML = meta.channels.map(c => '<option>' + c + '</option>').join('');
+                $('nService').innerHTML = meta.service_types.map(s => '<option>' + s + '</option>').join('');
+            } catch (e) { App.toast(e.message, 'error'); }
+            try { doctors = await App.api('/doctors'); } catch (e) { doctors = []; }
+            $('nDoctor').innerHTML = '<option value="">暂不指定</option>' + (doctors || []).map(d =>
+                '<option value="' + d.id + '">' + esc(d.doc_name) + (d.specialty ? ' · ' + esc(d.specialty) : '') + '</option>').join('');
+            const sample = [
+                '渠道,外部单号,主人,手机号,宠物,服务类型,预约时间,备注',
+                '美团,MT20261217099,张伟,13801234567,煤球,疫苗,' + tomorrow(1, 10, 0) + ',平台已付款',
+                '抖音,DY20261217098,李娜,13912345678,桃桃,挂号,' + tomorrow(0, 16, 30) + ',客户要求女医生',
+                '美团,MT20261217099,张伟,13801234567,煤球,疫苗,' + tomorrow(1, 10, 0) + ',重复行不会重复建单'
+            ].join('\n');
+            $('importSample').textContent = sample;
+            $('importSample').dataset.text = sample;
+        }
+
+        function tomorrow(addDays, hh, mm) {
+            const d = new Date();
+            d.setDate(d.getDate() + addDays);
+            return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') +
+                ' ' + String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
+        }
+
+        /* ------------------------- 加载列表 ------------------------- */
+        async function load() {
+            const params = new URLSearchParams();
+            if ($('fStatus').value) params.set('status', $('fStatus').value);
+            if ($('fChannel').value) params.set('channel', $('fChannel').value);
+            if ($('fConflict').checked) params.set('conflict', '1');
+            const kw = $('fSearch').value.trim();
+            if (kw) params.set('q', kw);
+            try {
+                const data = await App.api('/workorders?' + params.toString());
+                rows = data.rows || [];
+                renderKpis(data.counts || {});
+                renderTable();
+            } catch (e) { App.toast(e.message, 'error'); }
+        }
+
+        function renderKpis(c) {
+            const kpis = [
+                { k: '全部工单', v: c.total || 0 },
+                { k: '待确认', v: c.pending_confirm || 0, cls: (c.pending_confirm ? 'warn' : '') },
+                { k: '冲突待处理', v: c.conflict || 0, cls: (c.conflict ? 'danger' : '') },
+                { k: '已确认', v: c.confirmed || 0 },
+                { k: '已完成', v: c.completed || 0 },
+                { k: '爽约率', v: (c.no_show_rate || 0) + '%', sub: '爽约 ' + (c.no_show || 0) + ' 单', cls: (c.no_show_rate > 15 ? 'warn' : '') }
+            ];
+            $('kpis').innerHTML = kpis.map(x =>
+                '<div class="wo-kpi ' + (x.cls || '') + '"><div class="k">' + esc(x.k) + '</div>' +
+                '<div class="v">' + esc(String(x.v)) + (x.sub ? '<small>' + esc(x.sub) + '</small>' : '') + '</div></div>').join('');
+        }
+
+        function renderTable() {
+            const tbody = $('orderTable');
+            if (!rows.length) {
+                App.renderEmpty(tbody, 9, '没有符合条件的工单。可以点「渠道导入」粘贴平台订单，或「新建工单」。');
+                return;
+            }
+            tbody.innerHTML = rows.map(w => {
+                const acts = (STATUS_FLOW[w.status] || []).map(a =>
+                    '<button class="btn-sm ' + a.cls + '" data-act="' + a.act + '" data-id="' + w.id + '" data-conflict="' + (w.conflict_flag ? '1' : '0') + '" data-note="' + esc(w.conflict_note || '') + '" data-status="' + esc(w.status) + '">' + a.text + '</button>').join('');
+                const intakeHtml = w.intake_form_id
+                    ? '<a class="intake-link" href="intake.html?id=' + w.intake_form_id + '">' +
+                      '<span class="progress-mini"><i class="' + (w.intake_completeness < 100 ? 'warn' : '') + '" style="width:' + (w.intake_completeness || 0) + '%"></i></span>' +
+                      (w.intake_completeness || 0) + '%' + (w.intake_flagged ? ' 🚩' : '') + '</a>'
+                    : '<span class="ok-tag">—</span>';
+                const conflictHtml = w.conflict_flag
+                    ? '<span class="conflict-tag" title="' + esc(w.conflict_note || '') + '">⚠ 冲突</span><span class="wo-sub">' + esc(w.conflict_note || '') + '</span>'
+                    : '<span class="ok-tag">无</span>';
+                const src = w.order_no + (w.channel_ref ? '<span class="wo-sub">来源单号：' + esc(w.channel_ref) + '</span>' : '');
+                const owner = esc(w.contact_name || '未留名') +
+                    (w.phone ? '<span class="wo-sub">' + esc(w.phone) + '</span>' : '') +
+                    (w.owner_id ? '' : '<span class="wo-sub" style="color:#C77C28">未匹配档案</span>');
+                const pet = esc(w.pet_name || '—') + (w.dept ? '<span class="wo-sub">科室：' + esc(w.dept) + '</span>' : '');
+                return '<tr class="' + (w.conflict_flag ? 'wo-row-conflict' : '') + '">' +
+                    '<td><b>' + esc(w.order_no) + '</b><br><span class="ch-badge ch-' + esc(w.channel) + '">' + esc(w.channel) + '</span>' +
+                        (w.channel_ref ? '<span class="wo-sub">来源：' + esc(w.channel_ref) + '</span>' : '') + '</td>' +
+                    '<td>' + owner + '</td>' +
+                    '<td>' + pet + '</td>' +
+                    '<td>' + esc(w.service_type) + '</td>' +
+                    '<td>' + fmtTime(w.appoint_time) +
+                        (w.doc_name ? '<span class="wo-sub">医生：' + esc(w.doc_name) + '</span>' : '') + '</td>' +
+                    '<td><span class="st-badge wo-' + esc(w.status) + '">' + esc(w.status) + '</span>' +
+                        (w.status === '爽约' && w.no_show_reason ? '<span class="wo-sub">' + esc(w.no_show_reason) + '</span>' : '') + '</td>' +
+                    '<td>' + intakeHtml + '</td>' +
+                    '<td>' + conflictHtml + '</td>' +
+                    '<td class="actions">' + acts + '</td>' +
+                '</tr>';
+            }).join('');
+
+            tbody.querySelectorAll('[data-act]').forEach(btn => {
+                btn.addEventListener('click', function () {
+                    handleAct(this.dataset.id, this.dataset.act, this.dataset);
+                });
+            });
+        }
+
+        async function handleAct(id, act, ds) {
+            const target = ACT_TO_STATUS[act];
+            if (!target) return;
+            if (ds.conflict === '1' && act === 'confirm') {
+                if (!confirm('该工单存在冲突：\n' + ds.note + '\n\n确认忽略冲突并继续确认工单吗？')) return;
+            }
+            if (act === 'cancel' && !confirm('确认取消这张工单吗？关联的待就诊预约也会一并取消。')) return;
+            const body = { status: target };
+            if (act === 'noshow') {
+                const reason = prompt('请填写爽约原因（用于经营分析）：', '忘记预约时间');
+                if (reason === null) return;
+                body.no_show_reason = reason.trim() || '未说明';
+            }
+            try {
+                const r = await App.api('/workorders/' + id + '/status', { method: 'PATCH', body });
+                App.toast((r && r.msg) || '已更新', 'success');
+                await load();
+            } catch (e) { App.toast(e.message, 'error'); }
+        }
+
+        /* ------------------------- 事件 ------------------------- */
+        $('fStatus').addEventListener('change', load);
+        $('fChannel').addEventListener('change', load);
+        $('fConflict').addEventListener('change', load);
+        let searchTimer = null;
+        $('fSearch').addEventListener('input', function () {
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(load, 300);
+        });
+        $('refreshBtn').addEventListener('click', function () { load(); App.toast('已刷新'); });
+
+        $('newBtn').addEventListener('click', function () {
+            $('nRef').value = ''; $('nName').value = ''; $('nPhone').value = ''; $('nPet').value = '';
+            $('nDept').value = ''; $('nNote').value = '';
+            $('nChannel').value = meta.channels[0] || '到店';
+            $('nService').value = '挂号';
+            const d = new Date(Date.now() + 3600 * 1000);
+            const pad = n => String(n).padStart(2, '0');
+            $('nTime').value = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+            App.openModal('newModal');
+        });
+        $('nSubmit').addEventListener('click', async function () {
+            const body = {
+                channel: $('nChannel').value,
+                channel_ref: $('nRef').value.trim(),
+                contact_name: $('nName').value.trim(),
+                phone: $('nPhone').value.trim(),
+                pet_name: $('nPet').value.trim(),
+                service_type: $('nService').value,
+                dept: $('nDept').value.trim(),
+                doctor_id: $('nDoctor').value ? Number($('nDoctor').value) : null,
+                appoint_time: $('nTime').value,
+                note: $('nNote').value.trim()
+            };
+            if (!body.contact_name) return App.toast('请填写联系人', 'warning');
+            if (!body.phone) return App.toast('请填写手机号', 'warning');
+            if (!body.pet_name) return App.toast('请填写宠物名', 'warning');
+            const btn = this; btn.disabled = true;
+            try {
+                const r = await App.api('/workorders', { method: 'POST', body });
+                App.closeModal('newModal');
+                App.toast(r.skipped ? ('未创建：' + r.reason) : (r.msg || '已创建'), r.skipped ? 'warning' : 'success');
+                await load();
+            } catch (e) { App.toast(e.message, 'error'); }
+            finally { btn.disabled = false; }
+        });
+
+        $('importBtn').addEventListener('click', function () {
+            $('importText').value = '';
+            $('importResult').style.display = 'none';
+            $('importResult').innerHTML = '';
+            App.openModal('importModal');
+        });
+        $('fillSampleBtn').addEventListener('click', function () {
+            $('importText').value = $('importSample').dataset.text || '';
+        });
+        $('importSubmit').addEventListener('click', async function () {
+            const text = $('importText').value.trim();
+            if (!text) return App.toast('请先粘贴要导入的订单行', 'warning');
+            const btn = this; btn.disabled = true; btn.textContent = '解析中…';
+            try {
+                const r = await App.api('/workorders/import', { method: 'POST', body: { text } });
+                const box = $('importResult');
+                box.style.display = 'block';
+                let html = '<div style="font-size:14px;font-weight:600;margin-bottom:8px">导入完成：共 ' + r.total + ' 行，新建 <span style="color:#1F8A70">' + r.created + '</span> 条，重复跳过 <span style="color:#C77C28">' + r.skipped + '</span> 条，失败 <span style="color:#C0453C">' + r.errors.length + '</span> 条</div>';
+                html += r.rows.map(x => {
+                    if (x.ok) {
+                        return '<div class="import-line good">第 ' + x.line + ' 行 → 已创建 ' + esc(x.order_no) + (x.conflict ? '（⚠ ' + esc(x.conflict_note) + '）' : '') + '</div>';
+                    }
+                    return '<div class="import-line ' + (x.skipped ? '' : 'bad') + '">第 ' + x.line + ' 行 → ' + (x.skipped ? '已跳过：' : '失败：') + esc(x.reason || '') + '</div>';
+                }).join('');
+                box.innerHTML = html;
+                App.toast('导入完成：新建 ' + r.created + ' 条', 'success');
+                await load();
+            } catch (e) { App.toast(e.message, 'error'); }
+            finally { btn.disabled = false; btn.textContent = '开始解析并导入'; }
+        });
+
+        (async function init() {
+            await loadMeta();
+            await load();
+        })();
+    })();
+    </script>
+</body>
+</html>

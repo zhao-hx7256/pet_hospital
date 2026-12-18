@@ -81,6 +81,29 @@ async function main() {
     }
     out.snapshot = await call('/api/ai/snapshot', { token: tk });
 
+    // B 端院内工作台：驾驶舱、晨报、咨询会话（含每条详情）、预约工单、预检单、规则与知识
+    out.workbench = {
+        overview: await call('/api/workbench/overview?days=7', { token: tk }),
+        morningReport: await call('/api/workbench/morning-report', { token: tk })
+    };
+    out.settings = await call('/api/settings', { token: tk });
+    out.workordersMeta = await call('/api/workorders/meta', { token: tk });
+    out.workorders = await call('/api/workorders', { token: tk });
+    out.intake = {
+        fields: await call('/api/intake/fields', { token: tk }),
+        list: await call('/api/intake', { token: tk })
+    };
+    out.consult = await call('/api/consult', { token: tk });
+    out.consultDetails = {};
+    for (const row of out.consult.rows || []) {
+        try {
+            out.consultDetails[row.id] = await call('/api/consult/' + row.id, { token: tk });
+        } catch (e) {
+            console.log(`  consult #${row.id} 详情跳过：${e.message}`);
+        }
+    }
+    console.log(`  workbench：${out.consult.rows.length} 条会话 / ${out.workorders.rows.length} 张工单 / ${out.intake.list.rows.length} 张预检单 / ${out.settings.faqs.length} 条 FAQ`);
+
     // ---- 主人端（张伟）----
     const phone = '13801234567';
     const sent = await call('/api/portal/send-code', { method: 'POST', body: { phone } });

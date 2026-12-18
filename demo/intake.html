@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <script src="js/cloud-config.js"></script>
+  <script src="js/sdk/workbuddy-cloud.js"></script>
+  <script src="js/cloud.js"></script>
+  <script src="js/kb.js"></script>
+  <script src="js/triage.js"></script>
+  <script src="fixtures.js"></script>
+  <script src="js/demo-api.js"></script>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>预检单 - 宠物医院院内工作台</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .in-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 18px; flex-wrap: wrap; }
+        .in-top h2 { font-size: 20px; color: var(--text); display: flex; align-items: center; gap: 8px; }
+        .in-top .sub { font-size: 12.5px; color: var(--muted); font-weight: 400; }
+        .in-kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 16px; }
+        .in-kpi { background: #fff; border-radius: 10px; padding: 14px 16px; box-shadow: var(--shadow); }
+        .in-kpi .k { font-size: 12px; color: var(--muted); }
+        .in-kpi .v { font-size: 24px; font-weight: 700; margin-top: 4px; color: var(--text); }
+        .in-kpi.warn .v { color: #C77C28; }
+        .in-kpi.danger .v { color: #C0453C; }
+        .in-filters { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
+        .in-filters select, .in-filters input { padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; font-size: 13px; font-family: inherit; background: #fff; outline: none; }
+        .in-filters input { width: 240px; }
+        .progress { display: flex; align-items: center; gap: 8px; min-width: 120px; }
+        .progress .bar { flex: 1; height: 7px; border-radius: 5px; background: #e9efee; overflow: hidden; min-width: 60px; }
+        .progress .bar i { display: block; height: 100%; background: var(--primary); border-radius: 5px; }
+        .progress .bar i.warn { background: var(--warning); }
+        .progress .num { font-size: 12px; color: #536b68; width: 36px; text-align: right; }
+        .flag-pill { display: inline-block; font-size: 11px; padding: 2px 7px; border-radius: 8px; background: #fdecea; color: #9c322a; border: 1px solid #f3c1bb; }
+        .st { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 9px; font-weight: 600; }
+        .st-pending { background: #fff3cd; color: #856404; }
+        .st-done { background: #d4edda; color: #155724; }
+        .modal-content.wide { width: 760px; }
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 18px; }
+        .form-grid .full { grid-column: 1 / -1; }
+        .field label { display: block; font-size: 13px; color: #3f5350; margin-bottom: 5px; font-weight: 600; }
+        .field label .miss { color: #C0453C; font-weight: 400; font-size: 11.5px; margin-left: 4px; }
+        .field select, .field textarea, .field input { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; font-size: 13.5px; font-family: inherit; outline: none; background: #fff; }
+        .field select:focus, .field textarea:focus { border-color: var(--primary); }
+        .multi-box { display: flex; flex-wrap: wrap; gap: 6px; }
+        .multi-opt { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; padding: 5px 9px; border: 1px solid var(--line); border-radius: 14px; background: #fff; cursor: pointer; user-select: none; }
+        .multi-opt.on { border-color: var(--primary); background: #eef7f5; color: #0b5a52; font-weight: 600; }
+        .multi-opt input { display: none; }
+        .detail-head { display: flex; gap: 12px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
+        .detail-head .who { font-size: 15px; font-weight: 600; color: var(--text); }
+        .detail-head .meta { font-size: 12.5px; color: var(--muted); }
+        .flag-alert { background: #fdecea; border: 1px solid #f3c1bb; color: #9c322a; border-radius: 8px; padding: 9px 12px; font-size: 13px; line-height: 1.6; margin-bottom: 14px; }
+        .h5-box { background: #f4f9f8; border: 1px dashed #cfe0dc; border-radius: 8px; padding: 10px 12px; font-size: 12px; color: #476560; margin: 12px 0 16px; word-break: break-all; }
+        .h5-box button { margin-left: 8px; }
+        .detail-actions { display: flex; justify-content: space-between; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
+        .missing-line { font-size: 12.5px; color: #8a641d; margin-bottom: 12px; }
+        .miss-chip { display: inline-block; font-size: 11px; background: #fff0ef; color: #a63b31; border-radius: 6px; padding: 2px 6px; margin: 2px 4px 0 0; }
+        @media (max-width: 1200px) { .in-kpis { grid-template-columns: repeat(3, 1fr); } }
+        @media (max-width: 760px) { .in-kpis { grid-template-columns: repeat(2, 1fr); } .form-grid { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🏥 宠物医院 · 院内工作台</h1>
+        <div class="user-info">
+            <span>👤 <span id="userName"></span>（<span id="userRole"></span>）</span>
+            <span class="logout">退出登录</span>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="sidebar" id="sidebar"></div>
+        <div class="main">
+            <div class="in-top">
+                <h2>📝 预检单 <span class="sub">把前台每次重复问的固定问题字段化 · 到院前由主人 H5 补全 · 医生接诊直接看</span></h2>
+                <div style="display:flex;gap:8px;flex-wrap:wrap">
+                    <button class="btn" id="refreshBtn">🔄 刷新</button>
+                </div>
+            </div>
+
+            <div class="in-kpis" id="kpis"></div>
+
+            <div class="panel">
+                <div class="in-filters">
+                    <select id="fStatus">
+                        <option value="">全部状态</option>
+                        <option value="待补全">待补全</option>
+                        <option value="已完整">已完整</option>
+                    </select>
+                    <input id="fSearch" placeholder="🔍 宠物名 / 主人 / 手机号">
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>预检单</th>
+                                <th>宠物 / 主人</th>
+                                <th>预约时间</th>
+                                <th>完整度</th>
+                                <th>红旗症状</th>
+                                <th>状态</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="formTable"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 编辑预检单 -->
+    <div class="modal" id="detailModal">
+        <div class="modal-content wide">
+            <div class="modal-header"><h3 id="detailTitle">预检单</h3><span class="close-btn" data-close>&times;</span></div>
+            <div id="detailBody"></div>
+        </div>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script>
+    (function () {
+        if (!App.initPage('intake')) return;
+        const $ = id => document.getElementById(id);
+        const esc = App.escapeHtml;
+        let rows = [], fieldsMeta = [], required = [], current = null;
+
+        async function loadMeta() {
+            try {
+                const m = await App.api('/intake/fields');
+                fieldsMeta = m.fields; required = m.required || [];
+            } catch (e) { App.toast(e.message, 'error'); }
+        }
+
+        async function load() {
+            const params = new URLSearchParams();
+            if ($('fStatus').value) params.set('status', $('fStatus').value);
+            const kw = $('fSearch').value.trim();
+            if (kw) params.set('q', kw);
+            try {
+                const data = await App.api('/intake?' + params.toString());
+                rows = data.rows || [];
+                renderKpis(data.counts || {});
+                renderTable();
+            } catch (e) { App.toast(e.message, 'error'); }
+        }
+
+        function renderKpis(c) {
+            const kpis = [
+                { k: '预检单总数', v: c.total || 0 },
+                { k: '已完整', v: c.complete || 0 },
+                { k: '待补全', v: c.pending || 0, cls: c.pending ? 'warn' : '' },
+                { k: '平均完整度', v: (c.avg_completeness || 0) + '%' },
+                { k: '红旗预警', v: c.flagged || 0, cls: c.flagged ? 'danger' : '' }
+            ];
+            $('kpis').innerHTML = kpis.map(x =>
+                '<div class="in-kpi ' + (x.cls || '') + '"><div class="k">' + esc(x.k) + '</div><div class="v">' + esc(String(x.v)) + '</div></div>').join('');
+        }
+
+        function renderTable() {
+            const tbody = $('formTable');
+            if (!rows.length) {
+                App.renderEmpty(tbody, 7, '暂无预检单。工单确认或从咨询会话转工单时会自动生成。');
+                return;
+            }
+            tbody.innerHTML = rows.map(f => {
+                const c = f.completeness || 0;
+                return '<tr>' +
+                    '<td><b>#' + f.id + '</b>' + (f.appointment_id ? '<span style="font-size:11px;color:#8a9a98;display:block">预约 ' + f.appointment_id + '</span>' : '') + '</td>' +
+                    '<td><b>' + esc(f.patient_name || '—') + '</b><span style="font-size:11.5px;color:#8a9a98;display:block">' +
+                        esc(f.contact_name || '未留名') + (f.phone ? ' · ' + esc(f.phone) : '') + '</span></td>' +
+                    '<td>' + esc(f.appoint_time ? String(f.appoint_time).slice(0, 16) : '未定') + '</td>' +
+                    '<td><div class="progress"><div class="bar"><i class="' + (c < 100 ? 'warn' : '') + '" style="width:' + c + '%"></i></div><span class="num">' + c + '%</span></div></td>' +
+                    '<td>' + (f.flagged ? '<span class="flag-pill">🚩 ' + esc(f.flag_note || '红旗') + '</span>' : '<span style="color:#a8b6b4;font-size:12px">—</span>') + '</td>' +
+                    '<td><span class="st ' + (f.status === '已完整' ? 'st-done' : 'st-pending') + '">' + esc(f.status) + '</span></td>' +
+                    '<td class="actions">' +
+                        '<button class="btn-sm btn-primary" data-edit="' + f.id + '">查看 / 编辑</button>' +
+                        '<button class="btn-sm" data-copy="' + f.id + '">复制 H5 链接</button>' +
+                    '</td></tr>';
+            }).join('');
+            tbody.querySelectorAll('[data-edit]').forEach(b => b.addEventListener('click', () => openDetail(Number(b.dataset.edit))));
+            tbody.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', () => {
+                const f = rows.find(x => x.id === Number(b.dataset.copy));
+                if (f) copyH5(f);
+            }));
+        }
+
+        function h5Url(f) {
+            return new URL('intake-h5.html?token=' + encodeURIComponent(f.token), location.href).href;
+        }
+
+        async function copyH5(f) {
+            const url = h5Url(f);
+            try {
+                await navigator.clipboard.writeText(url);
+                App.toast('已复制预检 H5 链接，可直接发给主人', 'success');
+            } catch (e) {
+                window.prompt('复制下面的预检 H5 链接发给主人：', url);
+            }
+        }
+
+        /* ------------------------- 详情 / 编辑 ------------------------- */
+        async function openDetail(id) {
+            try {
+                const r = await App.api('/intake/' + id);
+                current = r.form;
+                renderDetail();
+                App.openModal('detailModal');
+            } catch (e) { App.toast(e.message, 'error'); }
+        }
+
+        function renderDetail() {
+            const f = current;
+            if (!f) return;
+            $('detailTitle').textContent = '预检单 #' + f.id + ' · ' + (f.patient_name || '未命名宠物');
+            const data = f.data || {};
+            const missing = f.missing_fields || [];
+            let html = '<div class="detail-head">' +
+                '<div><div class="who">' + esc(f.patient_name || '未命名宠物') + '</div>' +
+                '<div class="meta">' + esc(f.contact_name || '未留名') + (f.phone ? ' · ' + esc(f.phone) : '') +
+                ' · 预约时间 ' + esc(f.appoint_time ? String(f.appoint_time).slice(0, 16) : '未定') + '</div></div>' +
+                '<div style="margin-left:auto;text-align:right"><div style="font-size:12px;color:#6b7f7c">完整度</div>' +
+                '<div style="font-size:22px;font-weight:700;color:' + (f.completeness < 100 ? '#C77C28' : '#1F8A70') + '">' + f.completeness + '%</div></div>' +
+            '</div>';
+            if (f.flagged) {
+                html += '<div class="flag-alert"><b>🚩 红旗预警：</b>' + esc(f.flag_note || '命中红旗项') +
+                    '<br>请前台/分诊在到院时优先处理，必要时按急症绿色通道安排。</div>';
+            }
+            if (missing.length) {
+                html += '<div class="missing-line">到院必须补问：' + missing.map(k => {
+                    const fd = fieldsMeta.find(x => x.key === k);
+                    return '<span class="miss-chip">' + esc(fd ? fd.label : k) + '</span>';
+                }).join('') + '</div>';
+            }
+            html += '<div class="form-grid">';
+            fieldsMeta.forEach(fd => {
+                const val = data[fd.key];
+                const isMiss = missing.includes(fd.key);
+                const full = fd.type === 'multi' || fd.type === 'text' ? ' full' : '';
+                html += '<div class="field' + full + '" data-key="' + fd.key + '">' +
+                    '<label>' + esc(fd.label) + (fd.required ? ' <span style="color:#C0453C">*</span>' : '') +
+                    (isMiss ? '<span class="miss">待补问</span>' : '') + '</label>';
+                if (fd.type === 'select') {
+                    html += '<select data-field="' + fd.key + '"><option value="">请选择</option>' +
+                        fd.options.map(o => '<option' + (val === o ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '</select>';
+                } else if (fd.type === 'multi') {
+                    const arr = Array.isArray(val) ? val : [];
+                    html += '<div class="multi-box">' + fd.options.map(o =>
+                        '<label class="multi-opt' + (arr.includes(o) ? ' on' : '') + '"><input type="checkbox" value="' + esc(o) + '"' +
+                        (arr.includes(o) ? ' checked' : '') + '>' + esc(o) + '</label>').join('') + '</div>';
+                } else {
+                    html += '<textarea rows="2" data-field="' + fd.key + '" maxlength="500" placeholder="补充说明（选填）">' + esc(val || '') + '</textarea>';
+                }
+                html += '</div>';
+            });
+            html += '</div><div class="h5-box">🔗 主人自助填写链接（一次性 token，手机号已脱敏）：<br>' + esc(h5Url(f)) +
+                '<button class="btn-sm btn-primary" id="copyLinkBtn">复制链接</button></div>';
+            html += '<div class="detail-actions">' +
+                '<button class="btn" id="backBtn">关闭</button>' +
+                '<button class="btn btn-primary" id="saveBtn">保存预检单</button></div>';
+            const body = $('detailBody');
+            body.innerHTML = html;
+            body.querySelectorAll('.multi-opt input').forEach(cb => {
+                cb.addEventListener('change', function () {
+                    this.parentElement.classList.toggle('on', this.checked);
+                });
+            });
+            $('saveBtn').addEventListener('click', saveDetail);
+            $('backBtn').addEventListener('click', () => App.closeModal('detailModal'));
+            $('copyLinkBtn').addEventListener('click', () => copyH5(f));
+        }
+
+        async function saveDetail() {
+            const data = {};
+            $('detailBody').querySelectorAll('[data-field]').forEach(el => {
+                const key = el.dataset.field;
+                if (el.tagName === 'TEXTAREA') {
+                    if (el.value.trim()) data[key] = el.value.trim();
+                } else if (el.tagName === 'SELECT') {
+                    if (el.value) data[key] = el.value;
+                    else data[key] = '';
+                }
+            });
+            $('detailBody').querySelectorAll('.field[data-key]').forEach(fieldEl => {
+                const key = fieldEl.dataset.key;
+                const fd = fieldsMeta.find(x => x.key === key);
+                if (fd && fd.type === 'multi') {
+                    const arr = Array.from(fieldEl.querySelectorAll('input[type=checkbox]:checked')).map(x => x.value);
+                    if (arr.length) data[key] = arr;
+                    else data[key] = [];
+                }
+                // 清空之前有值、现在未选中的 select / textarea
+                if (fd && fd.type === 'select') {
+                    const sel = fieldEl.querySelector('select');
+                    if (sel && !sel.value) data[key] = '';
+                }
+                if (fd && fd.type === 'text') {
+                    const ta = fieldEl.querySelector('textarea');
+                    if (ta && !ta.value.trim()) data[key] = '';
+                }
+            });
+            const btn = $('saveBtn'); btn.disabled = true;
+            try {
+                const r = await App.api('/intake/' + current.id, { method: 'PUT', body: { data } });
+                current = r.form;
+                App.toast('预检单已保存', 'success');
+                renderDetail();
+                await load();
+            } catch (e) { App.toast(e.message, 'error'); }
+            finally { btn.disabled = false; }
+        }
+
+        /* 过滤与刷新 */
+        $('fStatus').addEventListener('change', load);
+        let timer = null;
+        $('fSearch').addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(load, 250); });
+        $('refreshBtn').addEventListener('click', function () { load(); App.toast('已刷新'); });
+
+        (async function init() {
+            await loadMeta();
+            await load();
+            const id = Number(new URLSearchParams(location.search).get('id'));
+            if (id) openDetail(id);
+        })();
+    })();
+    </script>
+</body>
+</html>

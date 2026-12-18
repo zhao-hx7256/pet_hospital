@@ -201,9 +201,9 @@ const scenes = {
 
     /* 员工端 */
     async 's1-dashboard'(cdp, t) {
-        const { sessionId } = await newPage(cdp, 1440, 1100);
+        const { sessionId } = await newPage(cdp, 1440, 940);
         await seedStorage(cdp, sessionId, t, 'dashboard.html', 'staff');
-        await shot(cdp, sessionId, 's1-dashboard.png', { height: 1100 });
+        await shot(cdp, sessionId, 's1-dashboard.png', { height: 940 });
     },
     async 's2-queue'(cdp, t) {
         const { sessionId } = await newPage(cdp, 1440, 1000);
@@ -234,6 +234,28 @@ const scenes = {
         const { sessionId } = await newPage(cdp);
         await goto(cdp, sessionId, BASE + '/index.html', 1200);
         await shot(cdp, sessionId, 's8-login.png');
+    },
+    /* B 端工作台与叫号大屏 */
+    async 's9-display'(cdp) {
+        const { sessionId } = await newPage(cdp, 1600, 900);
+        await goto(cdp, sessionId, BASE + '/display.html', 1800);
+        await shot(cdp, sessionId, 's9-display.png', { width: 1600, height: 900 });
+    },
+    async 's10-consult'(cdp, t) {
+        const { sessionId } = await newPage(cdp, 1440, 900);
+        await seedStorage(cdp, sessionId, t, 'consult.html', 'staff');
+        await sleep(600);
+        await shot(cdp, sessionId, 's10-consult.png');
+    },
+    async 's11-workorders'(cdp, t) {
+        const { sessionId } = await newPage(cdp, 1440, 900);
+        await seedStorage(cdp, sessionId, t, 'workorders.html', 'staff');
+        await shot(cdp, sessionId, 's11-workorders.png');
+    },
+    async 's12-intake'(cdp, t) {
+        const { sessionId } = await newPage(cdp, 1440, 900);
+        await seedStorage(cdp, sessionId, t, 'intake.html', 'staff');
+        await shot(cdp, sessionId, 's12-intake.png');
     }
 };
 

@@ -11,14 +11,15 @@
 
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>控制台 - 宠物医院管理系统</title>
+    <title>经营驾驶舱 - 宠物医院管理系统</title>
     <link rel="stylesheet" href="css/style.css">
     <style>
         .trend-up { color: #e74c3c; }
         .trend-down { color: #27ae60; }
-        .panel-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+        .panel-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; gap: 10px; flex-wrap: wrap; }
         .panel-head h2 { margin-bottom: 0; }
         .panel-head a { font-size: 13px; color: #3498db; text-decoration: none; }
+        .panel-head .hint { font-size: 12px; color: var(--muted); }
         .alert-list { display: flex; flex-direction: column; gap: 12px; }
         .alert-row {
             display: flex; justify-content: space-between; align-items: center;
@@ -39,6 +40,104 @@
         .bar-item .bar-val { font-size: 11.5px; color: #6B7F7C; white-space: nowrap; font-variant-numeric: tabular-nums; }
         .bar-item .bar-label { font-size: 12px; color: #8FA5A2; white-space: nowrap; }
         #recentAppointments td:first-child { white-space: nowrap; }
+
+        /* ---------- 驾驶舱 ---------- */
+        .range-tip { font-size: 12px; color: var(--muted); }
+        .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #fff; }
+        .seg button {
+            border: none; background: transparent; padding: 7px 12px; font-size: 12.5px; color: #51606f;
+            cursor: pointer; font-family: inherit; border-right: 1px solid var(--line);
+        }
+        .seg button:last-child { border-right: none; }
+        .seg button.on { background: var(--primary); color: #fff; }
+        .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 22px; }
+        @media (max-width: 1100px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+        @media (max-width: 620px) { .kpi-grid { grid-template-columns: 1fr; } }
+        .kpi { background: #fff; border-radius: var(--radius); padding: 16px 18px; box-shadow: var(--shadow); border-left: 3px solid transparent; }
+        .kpi .k { font-size: 12.5px; color: var(--muted); }
+        .kpi .v { font-size: 26px; font-weight: 700; color: var(--text); line-height: 1.25; margin-top: 4px; font-variant-numeric: tabular-nums; }
+        .kpi .s { font-size: 11.5px; color: #8a9c9a; margin-top: 5px; line-height: 1.45; }
+        .kpi.warn { border-left-color: var(--warning); }
+        .kpi.warn .v { color: #9a5f16; }
+        .kpi.danger { border-left-color: var(--danger); }
+        .kpi.danger .v { color: var(--danger); }
+        .kpi.ok { border-left-color: var(--success); }
+        .kpi.ok .v { color: var(--success); }
+        .sec-title { font-size: 13px; color: #7b8e8c; font-weight: 600; margin: 4px 0 12px; display: flex; align-items: center; gap: 8px; }
+        .sec-title:after { content: ''; flex: 1; height: 1px; background: #e7efed; }
+
+        .daily-bars { display: flex; align-items: stretch; gap: 4px; padding: 6px 2px 0; }
+        .dcol { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; }
+        .dval { font-size: 10.5px; color: #7f9290; height: 15px; line-height: 15px; font-variant-numeric: tabular-nums; }
+        .dstack { height: 128px; width: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
+        .dbar { width: 68%; max-width: 26px; display: flex; flex-direction: column; justify-content: flex-end; }
+        .dseg.auto { background: var(--primary); }
+        .dseg.manual { background: #b9d8d2; }
+        .dseg.em { background: var(--danger); }
+        .dbar .dseg:first-child { border-radius: 3px 3px 0 0; }
+        .dbar .dseg:last-child { border-radius: 0 0 3px 3px; }
+        .dlabel { font-size: 10.5px; color: #8fa5a2; margin-top: 5px; height: 14px; white-space: nowrap; }
+        .legend { display: flex; gap: 12px; align-items: center; font-size: 11.5px; color: #6b7f7c; }
+        .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+
+        .ck-row { display: flex; align-items: center; gap: 8px; padding: 6px 0; font-size: 12.5px; color: var(--text); }
+        .ck-row .ck-name { width: 62px; flex-shrink: 0; color: #4b6260; }
+        .ck-row .ck-bar { flex: 1; height: 9px; background: #edf3f2; border-radius: 5px; overflow: hidden; min-width: 40px; }
+        .ck-row .ck-bar > i { display: block; height: 100%; background: linear-gradient(90deg, #4FA79C, #0F766E); border-radius: 5px; }
+        .ck-row .ck-num { width: 62px; text-align: right; color: #5a716e; font-variant-numeric: tabular-nums; white-space: nowrap; }
+        .prio-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; padding-top: 12px; border-top: 1px dashed #e7efed; }
+        .prio-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; background: #f5f9f8; border: 1px solid #e3ecea; border-radius: 9px; padding: 4px 10px; }
+        .prio-chip b { font-weight: 700; }
+        .p-P0 { color: var(--danger); }
+        .p-P1 { color: var(--warning); }
+        .p-P2 { color: #4d6b67; }
+        .p-P3 { color: #7d8d9c; }
+
+        .heat-grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 6px; }
+        .heat-cell { border-radius: 7px; padding: 7px 2px 6px; text-align: center; background: #f1f6f5; color: #4b6260; }
+        .heat-cell .hh { font-size: 10.5px; opacity: .8; }
+        .heat-cell .hc { font-size: 14px; font-weight: 700; line-height: 1.4; font-variant-numeric: tabular-nums; }
+
+        .rank-list { display: flex; flex-direction: column; }
+        .rank-row { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; border-top: 1px solid #eef3f2; font-size: 13px; }
+        .rank-row:first-child { border-top: none; }
+        .rank-no { width: 20px; height: 20px; border-radius: 50%; background: #eef5f3; color: #4d6b67; font-size: 11px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px; }
+        .rank-row.top1 .rank-no { background: #fde8e6; color: var(--danger); }
+        .rank-text { flex: 1; min-width: 0; word-break: break-word; line-height: 1.5; }
+        .rank-cnt { font-size: 12px; color: #7c918e; white-space: nowrap; }
+
+        .ai-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+        @media (max-width: 900px) { .ai-grid { grid-template-columns: repeat(2, 1fr); } }
+        .ai-cell { background: #f7faf9; border-radius: 8px; padding: 10px 12px; }
+        .ai-cell .k { font-size: 11.5px; color: #819492; }
+        .ai-cell .v { font-size: 19px; font-weight: 700; color: var(--text); margin-top: 2px; font-variant-numeric: tabular-nums; }
+        .ai-cell .v small { font-size: 11px; font-weight: 400; color: #8a9c9a; margin-left: 3px; }
+        .faq-top-title { font-size: 12px; color: #7b8e8c; margin: 4px 0 4px; font-weight: 600; }
+
+        .mr-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+        .mr-bar input[type=date] { padding: 6px 9px; border: 1px solid var(--line); border-radius: 6px; font-family: inherit; font-size: 13px; }
+        .mr-window { font-size: 12px; color: var(--muted); }
+        .mr-kpis { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+        .mr-kpi { flex: 1; min-width: 96px; background: #f6faf9; border-radius: 8px; padding: 9px 12px; }
+        .mr-kpi .k { font-size: 11.5px; color: #7b8e8c; }
+        .mr-kpi .v { font-size: 20px; font-weight: 700; color: var(--text); }
+        .mr-kpi.danger .v { color: var(--danger); }
+        .mr-item { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-top: 1px solid #eef2f1; }
+        .mr-item:first-child { border-top: none; }
+        .mr-item-main { flex: 1; min-width: 0; }
+        .mr-item-top { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: 12.5px; }
+        .mr-item-name { font-weight: 600; color: var(--text); }
+        .mr-item-sum { font-size: 12.5px; color: #536b68; margin-top: 4px; line-height: 1.55; word-break: break-word; }
+        .mr-item-meta { font-size: 11.5px; color: #8a9c9a; margin-top: 4px; }
+        .mr-tag { font-size: 11px; padding: 1px 7px; border-radius: 9px; background: #eef4f3; color: #3f635f; white-space: nowrap; }
+        .mr-tag.em { background: #fde8e6; color: var(--danger); }
+        .mr-tag.wait { background: #fff3e0; color: #9a5f16; }
+        .mr-go {
+            font-size: 12px; padding: 5px 10px; border: 1px solid var(--primary); color: var(--primary);
+            border-radius: 6px; background: #fff; cursor: pointer; text-decoration: none; white-space: nowrap; flex-shrink: 0;
+        }
+        .mr-go:hover { background: var(--primary); color: #fff; }
+        .mr-empty { text-align: center; color: #93a5a3; font-size: 13px; padding: 28px 0; }
     </style>
 </head>
 <body>
@@ -56,13 +155,65 @@
         <div class="main">
             <div class="toolbar">
                 <div class="toolbar-left">
-                    <h2 style="font-size:18px;font-weight:600;">经营概览</h2>
+                    <h2 style="font-size:18px;font-weight:600;">经营驾驶舱</h2>
+                    <span class="range-tip" id="rangeTip">加载中…</span>
                 </div>
                 <div class="toolbar-right">
+                    <div class="seg" id="rangeSeg">
+                        <button type="button" data-days="7" class="on">近 7 天</button>
+                        <button type="button" data-days="14">近 14 天</button>
+                        <button type="button" data-days="30">近 30 天</button>
+                    </div>
+                    <button class="btn" id="morningBtn">🌙 夜间晨报</button>
                     <button class="btn btn-primary" id="analysisBtn">📊 数据分析助手</button>
                 </div>
             </div>
 
+            <!-- 接待与经营效率（来自工作台自己的数据） -->
+            <div class="kpi-grid">
+                <div class="kpi" id="kpiTotal">
+                    <div class="k">咨询总量</div>
+                    <div class="v" id="wbTotal">-</div>
+                    <div class="s" id="wbTotalSub">&nbsp;</div>
+                </div>
+                <div class="kpi ok" id="kpiAuto">
+                    <div class="k">自动处理率</div>
+                    <div class="v" id="wbAutoRate">-</div>
+                    <div class="s" id="wbAutoSub">&nbsp;</div>
+                </div>
+                <div class="kpi" id="kpiPending">
+                    <div class="k">待处理会话</div>
+                    <div class="v" id="wbPending">-</div>
+                    <div class="s" id="wbPendingSub">&nbsp;</div>
+                </div>
+                <div class="kpi" id="kpiEmergency">
+                    <div class="k">急症升级</div>
+                    <div class="v" id="wbEmergency">-</div>
+                    <div class="s" id="wbEmergencySub">&nbsp;</div>
+                </div>
+                <div class="kpi" id="kpiWo">
+                    <div class="k">工单待确认</div>
+                    <div class="v" id="wbWoPending">-</div>
+                    <div class="s" id="wbWoSub">&nbsp;</div>
+                </div>
+                <div class="kpi" id="kpiNoShow">
+                    <div class="k">爽约率</div>
+                    <div class="v" id="wbNoShow">-</div>
+                    <div class="s" id="wbNoShowSub">&nbsp;</div>
+                </div>
+                <div class="kpi" id="kpiIntake">
+                    <div class="k">预检平均完整度</div>
+                    <div class="v" id="wbIntake">-</div>
+                    <div class="s" id="wbIntakeSub">&nbsp;</div>
+                </div>
+                <div class="kpi" id="kpiOverride">
+                    <div class="k">人工改判率</div>
+                    <div class="v" id="wbOverride">-</div>
+                    <div class="s" id="wbOverrideSub">&nbsp;</div>
+                </div>
+            </div>
+
+            <div class="sec-title">院内实时指标</div>
             <div class="stats-grid">
                 <div class="stat-card">
                     <h3>今日预约</h3>
@@ -87,6 +238,46 @@
             </div>
 
             <div class="grid-2">
+                <div class="panel">
+                    <div class="panel-head">
+                        <h2>📈 每日咨询与自动处理</h2>
+                        <div class="legend">
+                            <span><i style="background:#0F766E"></i>自动已答</span>
+                            <span><i style="background:#b9d8d2"></i>转人工/待人工</span>
+                        </div>
+                    </div>
+                    <div class="daily-bars" id="dailyBars"></div>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-head">
+                        <h2>📡 咨询渠道与优先级</h2>
+                        <span class="hint">按会话数</span>
+                    </div>
+                    <div id="chanList"></div>
+                    <div class="prio-row" id="prioList"></div>
+                </div>
+            </div>
+
+            <div class="grid-2" style="margin-top:24px">
+                <div class="panel">
+                    <div class="panel-head">
+                        <h2>🕒 24 小时咨询时段热力</h2>
+                        <span class="hint">颜色越深，该时段的咨询越多</span>
+                    </div>
+                    <div class="heat-grid" id="heatGrid"></div>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-head">
+                        <h2>❓ 未命中问题 Top</h2>
+                        <span class="hint">规则与 FAQ 未覆盖，待补知识</span>
+                    </div>
+                    <div class="rank-list" id="missedList"></div>
+                </div>
+            </div>
+
+            <div class="grid-2" style="margin-top:24px">
                 <div class="panel">
                     <div class="panel-head">
                         <h2>📋 最近预约</h2>
@@ -118,6 +309,16 @@
 
             <div class="panel" style="margin-top:24px">
                 <div class="panel-head">
+                    <h2>🤖 规则与 AI 运行情况</h2>
+                    <span class="hint" id="aiRunHint"></span>
+                </div>
+                <div class="ai-grid" id="aiRunGrid"></div>
+                <div class="faq-top-title">FAQ 命中 Top 5（累计）</div>
+                <div class="rank-list" id="topFaqList"></div>
+            </div>
+
+            <div class="panel" style="margin-top:24px">
+                <div class="panel-head">
                     <h2>📈 近 12 个月收入</h2>
                     <span style="font-size:12.5px;color:#6B7F7C">单位：元</span>
                 </div>
@@ -126,10 +327,40 @@
         </div>
     </div>
 
+    <!-- 夜间晨报 -->
+    <div class="modal" id="morningModal">
+        <div class="modal-content" style="max-width:760px">
+            <div class="modal-header">
+                <h3>🌙 夜间晨报</h3>
+                <span class="close-btn" data-close>&times;</span>
+            </div>
+            <div class="mr-bar">
+                <label style="font-size:13px;color:#5a716e">日期</label>
+                <input type="date" id="mrDate">
+                <button class="btn btn-primary" id="mrReload" style="padding:6px 14px;font-size:13px">查询</button>
+                <span class="mr-window" id="mrWindow"></span>
+            </div>
+            <div class="mr-kpis" id="mrKpis"></div>
+            <div id="mrList"></div>
+        </div>
+    </div>
+
     <script src="js/api.js"></script>
     <script src="js/ai-chat.js"></script>
     <script>
         if (!App.initPage('dashboard')) throw new Error('未登录');
+
+        const esc = App.escapeHtml;
+        let wbDays = 7;
+
+        function setText(id, v) {
+            const el = document.getElementById(id);
+            if (el) el.textContent = v;
+        }
+        function setHtml(id, v) {
+            const el = document.getElementById(id);
+            if (el) el.innerHTML = v;
+        }
 
         function trendText(cur, prev, unit) {
             const diff = cur - prev;
@@ -139,6 +370,7 @@
                 : `<span class="trend-down">↓ 较昨日少 ${Math.abs(diff)} ${unit}</span>`;
         }
 
+        /* ---------------- 院内实时指标（原有） ---------------- */
         async function loadStats() {
             let s;
             try {
@@ -148,25 +380,22 @@
                 return;
             }
 
-            document.getElementById('todayAppointments').textContent = s.todayAppointments;
-            document.getElementById('todayTrend').innerHTML =
-                trendText(s.todayAppointments, s.yesterdayAppointments, '个');
+            setText('todayAppointments', s.todayAppointments);
+            setHtml('todayTrend', trendText(s.todayAppointments, s.yesterdayAppointments, '个'));
 
-            document.getElementById('totalPets').textContent = s.totalPets;
-            document.getElementById('petTrend').textContent =
-                `主人 ${s.totalOwners} 位 · 医生 ${s.totalDoctors} 位`;
+            setText('totalPets', s.totalPets);
+            setText('petTrend', `主人 ${s.totalOwners} 位 · 医生 ${s.totalDoctors} 位`);
 
-            document.getElementById('unpaidCount').textContent = s.unpaidCount + ' 笔';
-            document.getElementById('unpaidAmount').textContent =
-                '待收合计 ' + App.money(s.unpaidAmount);
+            setText('unpaidCount', s.unpaidCount + ' 笔');
+            setText('unpaidAmount', '待收合计 ' + App.money(s.unpaidAmount));
 
-            document.getElementById('monthIncome').textContent = App.money(s.monthIncome);
+            setText('monthIncome', App.money(s.monthIncome));
             const diff = s.monthIncome - s.lastMonthIncome;
-            document.getElementById('incomeTrend').innerHTML = diff === 0
+            setHtml('incomeTrend', diff === 0
                 ? '与上月持平'
                 : (diff > 0
                     ? `<span class="trend-up">↑ 比上月多 ${App.money(diff)}</span>`
-                    : `<span class="trend-down">↓ 比上月少 ${App.money(Math.abs(diff))}</span>`);
+                    : `<span class="trend-down">↓ 比上月少 ${App.money(Math.abs(diff))}</span>`));
 
             // 最近预约
             const tbody = document.getElementById('recentAppointments');
@@ -179,10 +408,10 @@
                     else if (a.status === '已取消') cls = 'badge-danger';
                     return `<tr>
                         <td>${App.fmtDateTime(a.appoint_time)}</td>
-                        <td>${App.escapeHtml(a.pet_name || '-')}</td>
-                        <td>${App.escapeHtml(a.owner_name || '-')}</td>
-                        <td>${App.escapeHtml(a.service_type || '-')}</td>
-                        <td><span class="badge ${cls}">${App.escapeHtml(a.status)}</span></td>
+                        <td>${esc(a.pet_name || '-')}</td>
+                        <td>${esc(a.owner_name || '-')}</td>
+                        <td>${esc(a.service_type || '-')}</td>
+                        <td><span class="badge ${cls}">${esc(a.status)}</span></td>
                     </tr>`;
                 }).join('');
             }
@@ -222,6 +451,259 @@
             }
         }
 
+        /* ---------------- 经营驾驶舱（工作台数据） ---------------- */
+        function kpiState(id, state) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.classList.remove('ok', 'warn', 'danger');
+            if (state) el.classList.add(state);
+        }
+
+        function renderDaily(daily) {
+            const box = document.getElementById('dailyBars');
+            if (!daily || !daily.length) {
+                box.innerHTML = '<div class="empty" style="width:100%">暂无数据</div>';
+                return;
+            }
+            const days = daily.length;
+            const max = Math.max.apply(null, daily.map(d => d.total).concat([1]));
+            const step = days > 20 ? 4 : (days > 10 ? 2 : 1);
+            box.innerHTML = daily.map((d, i) => {
+                const autoH = Math.round(d.auto / max * 128);
+                const otherH = Math.round(Math.max(0, d.total - d.auto) / max * 128);
+                const showLbl = (i % step === 0) || i === days - 1;
+                const tip = `${d.date} 咨询 ${d.total} 条 · 自动已答 ${d.auto} 条 · 急症 ${d.emergency} 条`;
+                return `<div class="dcol" title="${esc(tip)}">
+                    <div class="dval">${days <= 14 && d.total > 0 ? d.total : ''}</div>
+                    <div class="dstack">
+                        <div class="dbar">
+                            ${otherH > 0 ? `<div class="dseg manual" style="height:${otherH}px"></div>` : ''}
+                            ${autoH > 0 ? `<div class="dseg auto" style="height:${autoH}px"></div>` : ''}
+                        </div>
+                    </div>
+                    <div class="dlabel">${showLbl ? d.label.slice(3) : ''}</div>
+                </div>`;
+            }).join('');
+        }
+
+        function renderChannels(channels) {
+            const box = document.getElementById('chanList');
+            if (!channels || !channels.length) {
+                box.innerHTML = '<div class="empty">这段时间还没有咨询会话</div>';
+                return;
+            }
+            const total = channels.reduce((s, c) => s + c.count, 0) || 1;
+            const max = Math.max.apply(null, channels.map(c => c.count).concat([1]));
+            box.innerHTML = channels.map(c => {
+                const w = Math.max(2, Math.round(c.count / max * 100));
+                const p = (c.count / total * 100).toFixed(1);
+                return `<div class="ck-row" title="自动已答 ${c.auto} 条 · 急症 ${c.emergency} 条">
+                    <span class="ck-name">${esc(c.channel || '未知')}</span>
+                    <span class="ck-bar"><i style="width:${w}%"></i></span>
+                    <span class="ck-num">${c.count} 条 · ${p}%</span>
+                </div>`;
+            }).join('');
+        }
+
+        function renderPriorities(priorities) {
+            const box = document.getElementById('prioList');
+            const map = {};
+            (priorities || []).forEach(p => { map[p.priority || 'P2'] = p.count; });
+            const labels = { P0: 'P0 急症', P1: 'P1 需升级', P2: 'P2 常规', P3: 'P3 低优先' };
+            box.innerHTML = ['P0', 'P1', 'P2', 'P3'].map(k =>
+                `<span class="prio-chip"><span class="p-${k}"><b>${labels[k]}</b></span> ${map[k] || 0}</span>`
+            ).join('');
+        }
+
+        function renderHeat(hourly) {
+            const box = document.getElementById('heatGrid');
+            const max = Math.max.apply(null, hourly.map(h => h.count).concat([1]));
+            box.innerHTML = hourly.map(h => {
+                const ratio = max > 0 ? h.count / max : 0;
+                const alpha = h.count > 0 ? (0.14 + ratio * 0.78).toFixed(2) : 0;
+                const bg = h.count > 0 ? `background:rgba(15,118,110,${alpha});color:${ratio > 0.45 ? '#fff' : '#123445'}` : '';
+                return `<div class="heat-cell" style="${bg}" title="${String(h.hour).padStart(2, '0')}:00–${String(h.hour).padStart(2, '0')}:59 收到 ${h.count} 条咨询">
+                    <div class="hh">${String(h.hour).padStart(2, '0')}时</div>
+                    <div class="hc">${h.count}</div>
+                </div>`;
+            }).join('');
+        }
+
+        function renderRankList(boxId, rows, opts) {
+            const box = document.getElementById(boxId);
+            if (!rows || !rows.length) {
+                box.innerHTML = `<div class="empty">${esc(opts.emptyText)}</div>`;
+                return;
+            }
+            box.innerHTML = rows.map((r, i) => {
+                const text = opts.getText(r);
+                const cnt = opts.getCount(r);
+                return `<div class="rank-row${i === 0 ? ' top1' : ''}">
+                    <span class="rank-no">${i + 1}</span>
+                    <span class="rank-text">${esc(text)}</span>
+                    <span class="rank-cnt">${cnt}</span>
+                </div>`;
+            }).join('');
+        }
+
+        function renderAi(ai, days) {
+            setText('aiRunHint', `统计近 ${days} 天运行日志 ${ai.runs} 条`);
+            const cost = Number(ai.cost) || 0;
+            const cells = [
+                { k: '规则命中', v: ai.rule_hits, s: '次' },
+                { k: '模型调用', v: ai.model_calls, s: '次' },
+                { k: '平均响应延迟', v: ai.avg_latency_ms, s: 'ms' },
+                { k: '模型估算成本', v: cost > 0 ? '¥' + cost.toFixed(4) : '¥0', s: '' },
+                { k: 'FAQ 知识累计命中', v: ai.faq_hits, s: '次' },
+                { k: '启用 FAQ 条数', v: ai.faq_enabled, s: `/ ${ai.faq_entries}` },
+                { k: '会话自动发送', v: ai.auto_sent, s: '条' }
+            ];
+            document.getElementById('aiRunGrid').innerHTML = cells.map(c => `
+                <div class="ai-cell">
+                    <div class="k">${c.k}</div>
+                    <div class="v">${esc(String(c.v))}${c.s ? `<small>${esc(c.s)}</small>` : ''}</div>
+                </div>`).join('');
+
+            renderRankList('topFaqList', ai.top_faq || [], {
+                emptyText: '还没有 FAQ 命中记录',
+                getText: r => `[${r.category || '未分类'}] ${r.question}`,
+                getCount: r => `${r.hit_count} 次`
+            });
+        }
+
+        async function loadWorkbench() {
+            let d;
+            try {
+                d = await App.api('/workbench/overview?days=' + wbDays);
+            } catch (err) {
+                setText('rangeTip', '统计加载失败：' + err.message);
+                App.toast(err.message, 'error');
+                return;
+            }
+            const c = d.consult, w = d.workorders, it = d.intake, ai = d.ai;
+            setText('rangeTip', `统计区间：${String(d.since).slice(0, 10)} 起近 ${d.days} 天`);
+
+            setText('wbTotal', c.total);
+            setText('wbTotalSub', `夜间 ${c.night} 条 · 需跟进 ${c.followup} 条`);
+
+            setText('wbAutoRate', c.auto_rate + '%');
+            setText('wbAutoSub', `自动处理 ${c.auto_handled} 条，无需人工介入`);
+
+            setText('wbPending', c.pending_now);
+            setText('wbPendingSub', `其中需升级 ${c.escalated_now} 条`);
+            kpiState('kpiPending', c.pending_now > 0 ? (c.escalated_now > 0 ? 'warn' : '') : 'ok');
+
+            setText('wbEmergency', c.emergency);
+            setText('wbEmergencySub', `P0 未闭环 ${c.p0_open} 条`);
+            kpiState('kpiEmergency', c.p0_open > 0 ? 'danger' : (c.emergency > 0 ? 'warn' : 'ok'));
+
+            setText('wbWoPending', w.pending_confirm);
+            setText('wbWoSub', `冲突待核对 ${w.conflicts} 条 · 共 ${w.total} 张工单`);
+            kpiState('kpiWo', w.conflicts > 0 ? 'warn' : (w.pending_confirm > 0 ? '' : 'ok'));
+
+            const closed = w.completed + w.no_show;
+            setText('wbNoShow', w.no_show_rate + '%');
+            setText('wbNoShowSub', `爽约 ${w.no_show} / 已闭环 ${closed} 张工单`);
+            kpiState('kpiNoShow', closed > 0 && w.no_show_rate >= 20 ? 'warn' : 'ok');
+
+            setText('wbIntake', it.avg_completeness + '%');
+            setText('wbIntakeSub', `已完整 ${it.complete}/${it.total}（${it.complete_rate}%）· 红旗 ${it.flagged} 张`);
+            kpiState('kpiIntake', it.flagged > 0 ? 'warn' : 'ok');
+
+            setText('wbOverride', c.override_rate + '%');
+            setText('wbOverrideSub', `人工改判 ${c.overridden} / 已出建议 ${c.concluded} 条`);
+            kpiState('kpiOverride', c.override_rate >= 30 ? 'warn' : (c.concluded > 0 ? 'ok' : ''));
+
+            renderDaily(d.trends.daily);
+            renderChannels(d.trends.channels);
+            renderPriorities(d.trends.priorities);
+            renderHeat(d.trends.hourly);
+            renderRankList('missedList', d.trends.missed, {
+                emptyText: '近期没有未命中问题；可继续在「规则与知识」补充 FAQ',
+                getText: r => r.query,
+                getCount: r => `${r.count} 次`
+            });
+            renderAi(ai, d.days);
+        }
+
+        /* 切换统计范围 */
+        document.getElementById('rangeSeg').addEventListener('click', function (e) {
+            const btn = e.target.closest('button[data-days]');
+            if (!btn) return;
+            wbDays = Number(btn.dataset.days) || 7;
+            this.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === btn));
+            loadWorkbench();
+        });
+
+        /* ---------------- 夜间晨报 ---------------- */
+        function localYmd(d) {
+            const p = n => String(n).padStart(2, '0');
+            return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+        }
+        const prioCls = p => 'p-' + (p || 'P2');
+
+        async function loadMorning(dateStr) {
+            const box = document.getElementById('mrList');
+            const kpis = document.getElementById('mrKpis');
+            box.innerHTML = '<div class="mr-empty">加载中…</div>';
+            let r;
+            try {
+                r = await App.api('/workbench/morning-report' + (dateStr ? '?date=' + encodeURIComponent(dateStr) : ''));
+            } catch (err) {
+                box.innerHTML = `<div class="mr-empty">加载失败：${esc(err.message)}</div>`;
+                return;
+            }
+            document.getElementById('mrDate').value = r.date;
+            setText('mrWindow', `夜间托管窗口：${r.window.start} → ${r.window.end}（${r.window.night_start}–${r.window.night_end}）`);
+
+            const c = r.counts;
+            kpis.innerHTML = [
+                { k: '夜间咨询', v: c.total },
+                { k: '急症', v: c.emergency, cls: c.emergency > 0 ? 'danger' : '' },
+                { k: '需升级', v: c.escalated, cls: c.escalated > 0 ? 'danger' : '' },
+                { k: '待跟进', v: c.followup, cls: c.followup > 0 ? 'danger' : '' },
+                { k: '自动已答', v: c.auto_done },
+                { k: '已处理', v: c.done }
+            ].map(x => `<div class="mr-kpi ${x.cls || ''}"><div class="k">${x.k}</div><div class="v">${x.v}</div></div>`).join('');
+
+            if (!r.items.length) {
+                box.innerHTML = '<div class="mr-empty">这个夜间窗口没有收到咨询。</div>';
+                return;
+            }
+            box.innerHTML = r.items.map(it => {
+                const tags = [];
+                if (it.is_emergency) tags.push('<span class="mr-tag em">急症</span>');
+                if (it.status === 'escalated') tags.push('<span class="mr-tag em">需升级</span>');
+                if (it.needs_followup && it.status !== 'closed') tags.push('<span class="mr-tag wait">待跟进</span>');
+                if (it.auto_handled) tags.push('<span class="mr-tag">自动已答</span>');
+                const who = [it.contact_name, it.phone, it.pet_name].filter(Boolean).map(esc).join(' · ');
+                const meta = [it.dept, it.service_type, App.fmtDateTime(it.created_at)].filter(Boolean).map(esc).join(' · ');
+                return `<div class="mr-item">
+                    <span class="mr-tag ${prioCls(it.priority)}" style="background:#f5f9f8"><b>${esc(it.priority)}</b></span>
+                    <div class="mr-item-main">
+                        <div class="mr-item-top">
+                            <span class="mr-item-name">${esc(who || '未知联系人')}</span>
+                            <span class="mr-tag">${esc(it.channel || '未知渠道')}</span>
+                            ${tags.join('')}
+                        </div>
+                        <div class="mr-item-sum">${esc(it.summary || '（无摘要）')}</div>
+                        <div class="mr-item-meta">${meta}</div>
+                    </div>
+                    <a class="mr-go" href="consult.html?id=${it.id}">去处理 →</a>
+                </div>`;
+            }).join('');
+        }
+
+        document.getElementById('morningBtn').addEventListener('click', function () {
+            const today = localYmd(new Date());
+            document.getElementById('mrDate').value = today;
+            App.openModal('morningModal');
+            loadMorning(today);
+        });
+        document.getElementById('mrReload').addEventListener('click', function () {
+            loadMorning(document.getElementById('mrDate').value);
+        });
+
         /* ---------------- 数据分析助手 ---------------- */
         // 后端会先把 /api/stats 的结果拼成文字再交给模型，
         // 所以这里的回答问题不会因为模型"算错数"而跟页面上的数字打架
@@ -237,7 +719,7 @@
                 '用三句话给院长写个月度小结'
             ],
             placeholder: '例如：本月收入比上月怎么样？',
-            tip: '数据取自本院库内快照 · 由云服务大模型实时解读'
+            tip: '数据由本系统数据库实时生成 · 由 Dify 提供解读'
         });
 
         document.getElementById('analysisBtn').addEventListener('click', function () {
@@ -245,6 +727,7 @@
         });
 
         loadStats();
+        loadWorkbench();
     </script>
 </body>
 </html>
