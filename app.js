@@ -142,9 +142,26 @@ app.use('/api/stats', requireAuth, requireStaff, require('./routes/stats'));
 // 主人自助端：只认主人身份，数据范围在路由里按 ownerId 收窄
 app.use('/api/portal', requireAuth, requireOwner, require('./routes/portal'));
 
+// 叫号大屏：免登录只读公开信息（号票 / 诊室 / 宠物名 / 优先级，不含主人姓名与手机号）
+app.use('/api/queue/display', require('./routes/queue-display'));
 // 叫号工作台：仅员工身份（管理员 / 前台 / 医生），号码与宠物名属院内数据
 app.use('/api/queue', requireAuth, requireStaff,
     requireRole('管理员', '前台', '医生'), require('./routes/queue'));
+
+// B 端院内工作台：咨询工作台 / 预检单 / 预约工单 / 规则设置 / 驾驶舱
+// 咨询与预检：前台、管理员、医生都能处理；工单与规则设置收口到前台与管理员
+app.use('/api/consult', requireAuth, requireStaff,
+    requireRole('管理员', '前台', '医生'), require('./routes/consult'));
+app.use('/api/intake', requireAuth, requireStaff,
+    requireRole('管理员', '前台', '医生'), require('./routes/intake'));
+app.use('/api/workorders', requireAuth, requireStaff,
+    requireRole('管理员', '前台'), require('./routes/workorders'));
+app.use('/api/settings', requireAuth, requireStaff,
+    requireRole('管理员', '前台'), require('./routes/settings'));
+app.use('/api/workbench', requireAuth, requireStaff, require('./routes/workbench'));
+
+// 预检 H5：主人凭一次性 token 访问，不走员工登录
+app.use('/api/intake-h5', require('./routes/intake-h5'));
 
 // AI 助手：员工和主人都会用（主人侧导诊自动按登录身份查档案）
 app.use('/api/ai', requireAuth, require('./routes/ai'));

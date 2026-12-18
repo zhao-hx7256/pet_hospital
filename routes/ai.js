@@ -262,8 +262,8 @@ function formatSnapshot(s) {
 }
 
 /* ------------------------- 健康检查 ------------------------- */
-// 用来回答「到底哪一环没通」：Dify 地址通不通、两个 key 配没配
-router.get('/health', wrap(async (req, res) => {
+// 用来回答「到底哪一环没通」：Dify 地址通不通、两个 key 配没配。仅员工可见，避免向主人端暴露服务配置
+router.get('/health', requireStaff, wrap(async (req, res) => {
     let reachable = false;
     let version = null;
     let error = null;
@@ -345,8 +345,8 @@ router.post('/analysis', requireStaff, wrap(async (req, res) => {
     res.json(r);
 }));
 
-/** 前端「快捷问题」用得上：直接给出当前数据摘要 */
-router.get('/snapshot', wrap(async (req, res) => {
+/** 前端「快捷问题」用得上：直接给出当前数据摘要。含经营数据，仅员工可读 */
+router.get('/snapshot', requireStaff, wrap(async (req, res) => {
     res.json({ text: formatSnapshot(await getStats()) });
 }));
 

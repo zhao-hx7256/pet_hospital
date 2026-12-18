@@ -134,23 +134,35 @@
     const MENU = [
         {
             group: '概览', items: [
-                { key: 'dashboard', icon: '📊', text: '控制台', href: 'dashboard.html' }
+                { key: 'dashboard', icon: '📊', text: '经营驾驶舱', href: 'dashboard.html' }
             ]
         },
         {
-            group: '档案管理', items: [
-                { key: 'owners', icon: '👤', text: '主人管理', href: 'owners.html', roles: ['管理员', '前台'] },
-                { key: 'pets', icon: '🐾', text: '宠物管理', href: 'pets.html', roles: ['管理员', '前台', '医生'] },
-                { key: 'doctors', icon: '🩺', text: '医生管理', href: 'doctors.html', roles: ['管理员'] }
+            group: '院内接待', items: [
+                { key: 'consult', icon: '💬', text: '咨询工作台', href: 'consult.html', roles: ['管理员', '前台', '医生'] },
+                { key: 'workorders', icon: '🗂️', text: '预约工单', href: 'workorders.html', roles: ['管理员', '前台'] },
+                { key: 'intake', icon: '📝', text: '预检单', href: 'intake.html', roles: ['管理员', '前台', '医生'] },
+                { key: 'queue', icon: '📢', text: '叫号工作台', href: 'queue.html', roles: ['管理员', '前台', '医生'] }
             ]
         },
         {
             group: '业务办理', items: [
                 { key: 'appointments', icon: '📅', text: '预约管理', href: 'appointments.html', roles: ['管理员', '前台', '医生'] },
-                { key: 'queue', icon: '📢', text: '叫号工作台', href: 'queue.html', roles: ['管理员', '前台', '医生'] },
                 { key: 'records', icon: '📋', text: '就诊记录', href: 'records.html', roles: ['管理员', '前台', '医生'] },
-                { key: 'medicines', icon: '💊', text: '药品库存', href: 'medicines.html', roles: ['管理员', '药房管理员'] },
                 { key: 'bills', icon: '💰', text: '收费管理', href: 'bills.html', roles: ['管理员', '前台'] }
+            ]
+        },
+        {
+            group: '档案与药房', items: [
+                { key: 'owners', icon: '👤', text: '主人管理', href: 'owners.html', roles: ['管理员', '前台'] },
+                { key: 'pets', icon: '🐾', text: '宠物管理', href: 'pets.html', roles: ['管理员', '前台', '医生'] },
+                { key: 'doctors', icon: '🩺', text: '医生管理', href: 'doctors.html', roles: ['管理员'] },
+                { key: 'medicines', icon: '💊', text: '药品库存', href: 'medicines.html', roles: ['管理员', '药房管理员'] }
+            ]
+        },
+        {
+            group: '规则设置', items: [
+                { key: 'settings', icon: '⚙️', text: '规则与知识', href: 'settings.html', roles: ['管理员', '前台'] }
             ]
         }
     ];

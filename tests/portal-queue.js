@@ -85,6 +85,20 @@ function todayLocal(offsetMinutes) {
     const boardNoAuth = await req('GET', '/api/queue/board');
     check('工作台未登录不可访问', boardNoAuth.status === 401 || boardNoAuth.status === 403, 'HTTP ' + boardNoAuth.status);
 
+    // 叫号大屏：免登录只读公开信息（号票 / 诊室 / 宠物名 / 优先级），不含主人手机号
+    const disp = await req('GET', '/api/queue/display');
+    check('大屏免登录可访问', disp.status === 200, 'HTTP ' + disp.status);
+    const dispRow = (disp.data.calling || []).find(c => c.ticketNo === ticketNo);
+    check('大屏显示正在叫的号', !!dispRow, JSON.stringify(disp.data.calling));
+    check('大屏带优先级且默认 P2', dispRow && dispRow.priority === 'P2', dispRow && dispRow.priority);
+    check('大屏返回急症候诊计数',
+        typeof disp.data.urgentWaiting === 'number' && typeof disp.data.waitingTotal === 'number',
+        JSON.stringify({ u: disp.data.urgentWaiting, w: disp.data.waitingTotal }));
+    const dispText = JSON.stringify(disp.data);
+    check('大屏不泄露手机号', !dispText.match(/1[3-9]\d{9}/), dispText.slice(0, 120));
+    check('大屏只含公开字段', !!dispRow && !('owner_name' in dispRow) && !('owner_phone' in dispRow) && !('phone' in dispRow),
+        JSON.stringify(dispRow));
+
     const start = await req('POST', `/api/queue/${ticketId}/start`, { token: staff, body: {} });
     check('开始就诊成功', start.status === 200, JSON.stringify(start.data).slice(0, 60));
 

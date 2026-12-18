@@ -5,6 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>叫号工作台 - 宠物医院管理系统</title>
     <link rel="stylesheet" href="css/style.css">
+    <style>
+        .p-pill { display: inline-block; font-size: 11px; padding: 2px 7px; border-radius: 9px; margin-left: 4px; vertical-align: middle; font-weight: 600; white-space: nowrap; }
+        .p-P0 { background: #fde8e6; color: #C0453C; border: 1px solid #f0bdb7; }
+        .p-P1 { background: #fff3e0; color: #C77C28; border: 1px solid #f1d5a8; }
+        .p-P2 { background: #eef4f3; color: #4d6b67; }
+        .p-P3 { background: #f0f2f4; color: #8a99a8; }
+        .q-item.p0 { background: #fff6f5; border-color: #f3c4bf; }
+        .q-calling.p0 { background: #fdeceb; border-color: #f3b8b2; }
+    </style>
 </head>
 <body>
     <div class="header">
@@ -23,6 +32,7 @@
                 <div class="toolbar-left">
                     <button class="btn btn-primary" id="checkinBtn">🎫 签到取号</button>
                     <button class="btn" id="refreshBtn">🔄 刷新</button>
+                    <button class="btn" id="screenBtn">📺 打开叫号大屏</button>
                 </div>
                 <div class="toolbar-right">
                     <span class="q-hint" id="todayInfo">今天 -</span>
@@ -126,6 +136,11 @@
             '完成': 'badge-success'
         };
 
+        function prioBadge(p) {
+            if (!p) return '';
+            return '<span class="p-pill p-' + App.escapeHtml(p) + '">' + (p === 'P0' ? 'P0 急症·绿色通道' : App.escapeHtml(p)) + '</span>';
+        }
+
         function renderBoard(board) {
             var box = $('board');
             var list = (board.board || []).slice();
@@ -140,8 +155,8 @@
                 var waiting = d.waiting || [];
 
                 var callingHtml = calling
-                    ? '<div class="q-calling">'
-                        + '<div class="q-no">' + App.escapeHtml(calling.ticket_no) + '</div>'
+                    ? '<div class="q-calling' + (calling.priority === 'P0' ? ' p0' : '') + '">'
+                        + '<div class="q-no">' + App.escapeHtml(calling.ticket_no) + prioBadge(calling.priority) + '</div>'
                         + '<div class="q-who">' + App.escapeHtml(calling.pet_name) + ' · ' + App.escapeHtml(calling.owner_name) + '</div>'
                         + '<div class="q-calling-ops">'
                         + '<button class="btn-sm btn-primary" data-act="start" data-id="' + calling.id + '">开始就诊</button>'
@@ -153,8 +168,9 @@
 
                 var nextHtml = waiting.length
                     ? waiting.slice(0, 4).map(function (w) {
-                        return '<div class="q-item">'
+                        return '<div class="q-item' + (w.priority === 'P0' ? ' p0' : '') + '">'
                             + '<span class="q-item-no">' + App.escapeHtml(w.ticket_no) + '</span>'
+                            + prioBadge(w.priority)
                             + '<span class="q-item-name">' + App.escapeHtml(w.pet_name) + '</span>'
                             + '<span class="q-item-owner">' + App.escapeHtml(w.owner_name) + '</span>'
                             + '<button class="btn-sm btn-primary" data-act="call" data-id="' + w.id + '">叫号</button>'
@@ -200,6 +216,9 @@
         });
 
         $('refreshBtn').addEventListener('click', function () { load(); App.toast('已刷新'); });
+        $('screenBtn').addEventListener('click', function () {
+            window.open('display.html', 'queueScreen', 'width=1280,height=760');
+        });
 
         $('autoRefresh').addEventListener('change', function () {
             if (this.checked) startAuto(); else stopAuto();

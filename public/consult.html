@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>咨询工作台 - 宠物医院院内工作台</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        html, body { height: 100%; }
+        .container { height: calc(100vh - 60px); }
+        .main { padding: 16px 20px; display: flex; flex-direction: column; overflow: hidden; }
+
+        .cw-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; flex-shrink: 0; }
+        .cw-title { font-size: 18px; font-weight: 700; color: var(--text); display: flex; align-items: center; gap: 10px; }
+        .cw-top-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+        .night-pill { font-size: 12px; padding: 4px 10px; border-radius: 12px; background: #e9eef8; color: #3d5a8a; border: 1px solid #cfdaee; }
+        .night-pill.on { background: #2d3e63; color: #fff; border-color: #2d3e63; }
+
+        .cw-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 288px minmax(0, 1fr) 316px; gap: 14px; }
+        .cw-col { background: #fff; border-radius: var(--radius); box-shadow: var(--shadow); display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+
+        /* 左：会话队列 */
+        .cw-tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 12px 8px; border-bottom: 1px solid var(--line); }
+        .cw-tab { font-size: 12px; padding: 4px 8px; border-radius: 10px; background: #f2f5f4; color: #536b68; cursor: pointer; user-select: none; }
+        .cw-tab.on { background: var(--primary); color: #fff; }
+        .cw-tab b { font-weight: 600; margin-left: 2px; }
+        .cw-filters { padding: 10px 12px; display: flex; gap: 8px; border-bottom: 1px solid var(--line); }
+        .cw-filters select, .cw-filters input { width: 100%; padding: 7px 9px; font-size: 12.5px; border: 1px solid var(--line); border-radius: 6px; font-family: inherit; outline: none; background: #fff; }
+        .cw-list { flex: 1; overflow-y: auto; }
+        .cw-item { padding: 12px 14px; border-bottom: 1px solid #eef2f1; cursor: pointer; border-left: 3px solid transparent; }
+        .cw-item:hover { background: #f8fbfa; }
+        .cw-item.on { background: #eef7f5; border-left-color: var(--primary); }
+        .cw-item-top { display: flex; align-items: center; gap: 6px; margin-bottom: 5px; }
+        .cw-item-name { font-size: 13.5px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 92px; }
+        .cw-item-time { margin-left: auto; font-size: 11px; color: #9aa9a7; white-space: nowrap; }
+        .cw-item-sum { font-size: 12.5px; color: #4b6260; line-height: 1.5; height: 38px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+        .cw-item-meta { display: flex; gap: 6px; align-items: center; margin-top: 6px; flex-wrap: wrap; }
+
+        .p-pill { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 9px; font-weight: 600; white-space: nowrap; }
+        .p-P0 { background: #fde8e6; color: #C0453C; border: 1px solid #f0bdb7; }
+        .p-P1 { background: #fff3e0; color: #C77C28; border: 1px solid #f1d5a8; }
+        .p-P2 { background: #eef4f3; color: #4d6b67; }
+        .p-P3 { background: #f0f2f4; color: #7d8d9c; }
+        .st-pill { font-size: 11px; padding: 1px 7px; border-radius: 9px; white-space: nowrap; }
+        .st-pending { background: #fff3cd; color: #856404; }
+        .st-escalated { background: #f8d7da; color: #721c24; }
+        .st-done { background: #d4edda; color: #155724; }
+        .st-done.manual { background: #d9f2ee; color: #0f6b5c; }
+        .st-closed { background: #eef0f2; color: #51606f; }
+        .ch-tag { font-size: 11px; padding: 1px 6px; border-radius: 4px; background: #eef4f3; color: #3f635f; white-space: nowrap; }
+
+        /* 中：会话 */
+        .cw-chat-head { padding: 12px 16px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .cw-chat-who { font-size: 15px; font-weight: 600; color: var(--text); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+        .cw-chat-sub { font-size: 12px; color: var(--muted); margin-top: 3px; }
+        .cw-chat-ops { display: flex; gap: 6px; flex-wrap: wrap; }
+        .cw-chat-ops button { font-size: 12px; padding: 5px 10px; border-radius: 6px; border: 1px solid var(--line); background: #fff; color: var(--text); cursor: pointer; font-family: inherit; }
+        .cw-chat-ops button:hover { border-color: var(--primary); color: var(--primary); }
+        .cw-chat-ops button.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+        .cw-chat-ops button.danger { color: var(--danger); }
+
+        .cw-msgs { flex: 1; overflow-y: auto; padding: 16px; background: #f6f9f8; display: flex; flex-direction: column; gap: 12px; }
+        .msg-row { display: flex; flex-direction: column; max-width: 82%; }
+        .msg-row.in { align-self: flex-start; align-items: flex-start; }
+        .msg-row.out { align-self: flex-end; align-items: flex-end; }
+        .msg-row.sys { align-self: center; max-width: 92%; align-items: center; }
+        .msg-tag { font-size: 11px; color: #7d8f8d; margin-bottom: 3px; padding: 0 2px; display: flex; gap: 6px; align-items: center; }
+        .msg-bubble { padding: 10px 13px; border-radius: 12px; font-size: 13.5px; line-height: 1.65; word-break: break-word; white-space: pre-wrap; }
+        .msg-row.in .msg-bubble { background: #fff; border: 1px solid #e3eae8; border-top-left-radius: 3px; color: var(--text); }
+        .msg-row.out .msg-bubble { background: var(--primary); color: #fff; border-top-right-radius: 3px; }
+        .msg-row.out.k-ask .msg-bubble { background: #e9f4f2; color: #173f3b; border: 1px solid #cbe5e0; }
+        .msg-row.out.k-auto_faq .msg-bubble { background: #dff1ee; color: #173f3b; border: 1px solid #bfe0da; }
+        .msg-row.out.k-emergency .msg-bubble { background: #C0453C; color: #fff; }
+        .msg-row.out.k-handoff .msg-bubble { background: #fff1df; color: #7a4a0f; border: 1px solid #efd2a8; }
+        .msg-row.out.k-night_collect .msg-bubble { background: #e9eef8; color: #2c4068; border: 1px solid #cdd8ec; }
+        .sys-line { font-size: 12px; color: #6b7f7c; background: #eaf0ef; padding: 5px 12px; border-radius: 12px; }
+
+        .cw-draft { border-top: 1px solid var(--line); background: #fffaef; padding: 10px 14px; }
+        .cw-draft-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 12px; color: #8a641d; }
+        .cw-draft textarea { width: 100%; resize: vertical; min-height: 78px; max-height: 190px; padding: 8px 10px; border: 1px solid #ecd9ad; border-radius: 8px; font-family: inherit; font-size: 13px; line-height: 1.6; outline: none; background: #fffefb; color: var(--text); }
+        .cw-draft-ops { display: flex; gap: 8px; margin-top: 8px; justify-content: flex-end; }
+        .cw-compose { border-top: 1px solid var(--line); padding: 10px 14px 12px; background: #fff; }
+        .cw-compose-box { display: flex; gap: 8px; align-items: flex-end; }
+        .cw-compose textarea { flex: 1; resize: none; min-height: 46px; max-height: 130px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 8px; font-family: inherit; font-size: 13.5px; line-height: 1.5; outline: none; }
+        .cw-compose textarea:focus { border-color: var(--primary); }
+        .cw-empty-chat { flex: 1; display: flex; align-items: center; justify-content: center; color: #93a5a3; font-size: 14px; flex-direction: column; gap: 10px; }
+
+        /* 右：分诊卡 / 档案 / 预检 */
+        .cw-side { overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 14px; }
+        .side-sec { border: 1px solid #edf2f1; border-radius: 10px; padding: 12px; background: #fff; }
+        .side-sec h4 { font-size: 13px; color: #5a716e; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; font-weight: 600; }
+        .triage-prio { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+        .triage-prio .big { font-size: 18px; font-weight: 700; }
+        .triage-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .triage-cell { background: #f7faf9; border-radius: 8px; padding: 8px 9px; }
+        .triage-cell .k { font-size: 11px; color: #8a9a98; margin-bottom: 3px; }
+        .triage-cell .v { font-size: 13px; color: var(--text); font-weight: 600; }
+        .em-alert { margin-top: 10px; background: #fdecea; border: 1px solid #f3c1bb; color: #9c322a; border-radius: 8px; padding: 8px 10px; font-size: 12.5px; line-height: 1.55; }
+        .draft-hint { margin-top: 10px; background: #fff7e8; border: 1px solid #f0dcb4; color: #8a641d; border-radius: 8px; padding: 7px 9px; font-size: 12px; line-height: 1.5; }
+        .side-btn { width: 100%; margin-top: 10px; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--primary); background: #fff; color: var(--primary); font-size: 12.5px; cursor: pointer; font-family: inherit; }
+        .side-btn:hover { background: var(--primary); color: #fff; }
+        .side-btn.soft { border-color: var(--line); color: var(--text); }
+        .side-btn.soft:hover { border-color: var(--primary); color: var(--primary); background: #fff; }
+        .prof-name { font-size: 14px; font-weight: 600; }
+        .prof-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+        .pet-chip { display: inline-block; font-size: 11.5px; background: #eef5f4; color: #345b57; border-radius: 9px; padding: 2px 8px; margin: 6px 4px 0 0; }
+        .treat-item { font-size: 12px; color: #506764; line-height: 1.55; padding: 7px 0; border-top: 1px dashed #e8efed; }
+        .treat-item:first-of-type { border-top: none; }
+        .treat-item b { color: var(--text); font-weight: 600; }
+        .bar-outer { height: 7px; background: #e9efee; border-radius: 5px; overflow: hidden; margin: 6px 0; }
+        .bar-inner { height: 100%; background: var(--primary); border-radius: 5px; }
+        .bar-inner.warn { background: var(--warning); }
+        .miss-chip { display: inline-block; font-size: 11px; background: #fff0ef; color: #a63b31; border-radius: 6px; padding: 2px 6px; margin: 3px 4px 0 0; }
+        .flag-box { margin-top: 8px; background: #fdecea; border: 1px solid #f3c1bb; color: #9c322a; border-radius: 7px; padding: 7px 9px; font-size: 12px; line-height: 1.5; }
+
+        .cw-summary-row { display: flex; gap: 8px; flex-wrap: wrap; }
+        .mini-kpi { background: #fff; border-radius: 10px; padding: 14px 16px; min-width: 130px; flex: 1; box-shadow: var(--shadow); }
+        .mini-kpi .k { font-size: 12px; color: var(--muted); }
+        .mini-kpi .v { font-size: 24px; font-weight: 700; margin-top: 4px; color: var(--text); }
+        .morning-item { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-top: 1px solid #eef2f1; }
+        .morning-item:first-child { border-top: none; }
+        .morning-item .body { flex: 1; min-width: 0; }
+        .morning-item .t { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 3px; }
+        .morning-item .s { font-size: 12.5px; color: #566d6a; line-height: 1.5; }
+        .modal-content.wide { width: 720px; }
+        .form-hint { font-size: 12px; color: #8a9a98; margin-top: 5px; line-height: 1.5; }
+        .required-star { color: var(--danger); }
+        @media (max-width: 1200px) {
+            .cw-body { grid-template-columns: 250px minmax(0, 1fr); }
+            .cw-col.side { display: none; }
+        }
+        @media (max-width: 900px) {
+            .main { padding: 10px; }
+            .cw-body { grid-template-columns: 1fr; }
+            .cw-col.left { max-height: 220px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🏥 宠物医院 · 院内工作台</h1>
+        <div class="user-info">
+            <span>👤 <span id="userName"></span>（<span id="userRole"></span>）</span>
+            <span class="logout">退出登录</span>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="sidebar" id="sidebar"></div>
+        <div class="main">
+            <div class="cw-top">
+                <div class="cw-title">
+                    💬 咨询工作台
+                    <span class="night-pill" id="nightPill">夜间托管状态加载中…</span>
+                </div>
+                <div class="cw-top-actions">
+                    <button class="btn btn-primary" id="newThreadBtn" style="padding:8px 14px;font-size:13px;">➕ 新建会话</button>
+                    <button class="btn" id="morningBtn" style="padding:8px 14px;font-size:13px;">🌅 夜间晨报</button>
+                </div>
+            </div>
+
+            <div class="cw-body">
+                <!-- 左：会话队列 -->
+                <div class="cw-col left">
+                    <div class="cw-tabs" id="tabs"></div>
+                    <div class="cw-filters">
+                        <select id="channelFilter"><option value="">全部渠道</option></select>
+                    </div>
+                    <div class="cw-list" id="threadList"></div>
+                </div>
+
+                <!-- 中：会话内容 -->
+                <div class="cw-col" id="chatCol">
+                    <div class="cw-empty-chat" id="emptyChat">
+                        <div style="font-size:30px">💬</div>
+                        <div>从左侧选择一个会话，或点击「新建会话」登记一条客户咨询</div>
+                        <div style="font-size:12px;color:#a7b6b4">急症规则与 FAQ 自动回复会直接展示在会话里；分诊结论默认只生成建议稿，由前台确认发送</div>
+                    </div>
+                    <div id="chatPane" style="display:none;flex:1;min-height:0;flex-direction:column;">
+                        <div class="cw-chat-head">
+                            <div>
+                                <div class="cw-chat-who" id="chatWho"></div>
+                                <div class="cw-chat-sub" id="chatSub"></div>
+                            </div>
+                            <div class="cw-chat-ops">
+                                <button id="simulateBtn">模拟客户消息</button>
+                                <button id="overrideBtn">改判</button>
+                                <button class="primary" id="convertBtn">转预约工单</button>
+                                <button id="closeBtn">关闭会话</button>
+                            </div>
+                        </div>
+                        <div class="cw-msgs" id="msgs"></div>
+                        <div class="cw-draft" id="draftBox" style="display:none">
+                            <div class="cw-draft-head">
+                                <span>📝 AI 建议稿 · 尚未发送（医疗相关回复默认需前台确认）</span>
+                                <span id="draftKind"></span>
+                            </div>
+                            <textarea id="draftText"></textarea>
+                            <div class="cw-draft-ops">
+                                <button class="btn" id="draftResetBtn" style="padding:6px 12px;font-size:12.5px;">还原建议稿</button>
+                                <button class="btn btn-primary" id="draftSendBtn" style="padding:6px 14px;font-size:12.5px;">确认发送</button>
+                            </div>
+                        </div>
+                        <div class="cw-compose">
+                            <div class="cw-compose-box">
+                                <textarea id="replyInput" placeholder="输入回复内容…（Enter 发送，Shift+Enter 换行）"></textarea>
+                                <button class="btn btn-primary" id="sendBtn" style="padding:10px 16px;">发送</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 右：分诊卡 / 档案 / 预检 -->
+                <div class="cw-col side cw-side" id="sidePane">
+                    <div class="side-sec" style="color:#93a5a3;font-size:13px;text-align:center;padding:30px 10px;">
+                        选择左侧会话后，这里显示分诊卡、客户档案与预检单
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 新建会话 -->
+    <div class="modal" id="newThreadModal">
+        <div class="modal-content">
+            <div class="modal-header"><h3>新建咨询会话</h3><span class="close-btn" data-close>&times;</span></div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="req">渠道</label>
+                    <select id="ntChannel"></select>
+                </div>
+                <div class="form-group">
+                    <label>联系人</label>
+                    <input id="ntName" placeholder="例如：张伟" maxlength="30">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>手机号</label>
+                    <input id="ntPhone" placeholder="用于匹配主人 / 宠物档案" maxlength="20">
+                </div>
+                <div class="form-group">
+                    <label>宠物名</label>
+                    <input id="ntPet" placeholder="例如：煤球" maxlength="30">
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="req">客户咨询内容</label>
+                <textarea id="ntMessage" rows="3" maxlength="1000" placeholder="粘贴客户原话，例如：我家猫蹲猫砂盆好久，一点尿都尿不出来"></textarea>
+                <div class="form-hint">提交后系统会按「急症规则 → 转人工规则 → 院内 FAQ → 症状槽位追问」的顺序自动处理。</div>
+            </div>
+            <div style="display:flex;gap:10px;justify-content:flex-end;">
+                <button class="btn" data-close>取消</button>
+                <button class="btn btn-primary" id="ntSubmit">创建并处理</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 改判 -->
+    <div class="modal" id="overrideModal">
+        <div class="modal-content">
+            <div class="modal-header"><h3>人工改判</h3><span class="close-btn" data-close>&times;</span></div>
+            <div class="form-group">
+                <label>优先级</label>
+                <select id="ovPriority">
+                    <option value="">不修改</option>
+                    <option value="P0">P0 急症·立即到院</option>
+                    <option value="P1">P1 优先处理</option>
+                    <option value="P2">P2 普通</option>
+                    <option value="P3">P3 低优先</option>
+                </select>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>建议科室</label>
+                    <input id="ovDept" list="deptOptions" placeholder="例如：内科 / 外科 / 皮肤科">
+                    <datalist id="deptOptions">
+                        <option value="内科"></option><option value="外科"></option><option value="皮肤科"></option>
+                        <option value="眼科"></option><option value="口腔科"></option><option value="猫科"></option>
+                        <option value="急诊"></option><option value="预防保健"></option>
+                    </datalist>
+                </div>
+                <div class="form-group">
+                    <label>建议服务类型</label>
+                    <select id="ovService">
+                        <option value="">不修改</option>
+                        <option>挂号</option><option>疫苗</option><option>手术</option>
+                        <option>体检</option><option>驱虫</option><option>美容</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>改判说明</label>
+                <input id="ovNote" maxlength="180" placeholder="例如：客户补充说已经尿闭 12 小时，改为 P0">
+            </div>
+            <div class="form-hint" style="margin-bottom:14px">改判会记录到 AI 运行日志，用于统计分诊改判率。</div>
+            <div style="display:flex;gap:10px;justify-content:flex-end;">
+                <button class="btn" data-close>取消</button>
+                <button class="btn btn-primary" id="ovSubmit">保存改判</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 转预约工单 -->
+    <div class="modal" id="convertModal">
+        <div class="modal-content">
+            <div class="modal-header"><h3>转为预约工单</h3><span class="close-btn" data-close>&times;</span></div>
+            <div class="form-hint" style="margin-bottom:14px">会生成一张渠道工单（来源单号自动记为会话编号），确认后可进入预约管理；同时生成结构化预检单并附上一次性 H5 填写链接。</div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>服务类型</label>
+                    <select id="cvService">
+                        <option>挂号</option><option>疫苗</option><option>手术</option>
+                        <option>体检</option><option>驱虫</option><option>美容</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="req">预约时间</label>
+                    <input type="datetime-local" id="cvTime">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>指定医生（可选）</label>
+                <select id="cvDoctor"><option value="">暂不指定</option></select>
+            </div>
+            <div class="form-group">
+                <label>备注</label>
+                <input id="cvNote" maxlength="200" placeholder="例如：客户希望今天下午来">
+            </div>
+            <div style="display:flex;gap:10px;justify-content:flex-end;">
+                <button class="btn" data-close>取消</button>
+                <button class="btn btn-primary" id="cvSubmit">生成工单</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 模拟客户消息 -->
+    <div class="modal" id="simModal">
+        <div class="modal-content">
+            <div class="modal-header"><h3>模拟客户继续发消息</h3><span class="close-btn" data-close>&times;</span></div>
+            <div class="form-group">
+                <label class="req">客户消息</label>
+                <textarea id="simText" rows="3" placeholder="例如：昨天开始的，精神和食欲都正常"></textarea>
+                <div class="form-hint">用于演示追问后的继续对话；提交后会按同一套规则处理。</div>
+            </div>
+            <div style="display:flex;gap:10px;justify-content:flex-end;">
+                <button class="btn" data-close>取消</button>
+                <button class="btn btn-primary" id="simSubmit">发送并处理</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 夜间晨报 -->
+    <div class="modal" id="morningModal">
+        <div class="modal-content wide">
+            <div class="modal-header"><h3>🌅 夜间托管晨报</h3><span class="close-btn" data-close>&times;</span></div>
+            <div id="morningBody" style="color:#6b7f7c;font-size:13px;">加载中…</div>
+        </div>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script>
+    (function () {
+        if (!App.initPage('consult')) return;
+
+        const $ = id => document.getElementById(id);
+        const esc = App.escapeHtml;
+        const CH_STATUS = { pending: '待处理', escalated: '需升级', done: '已处理', closed: '已关闭' };
+        const STAGE = {
+            new: '新会话', collecting: '追问中', concluded: '待确认分诊结论', faq: '知识库已回复',
+            handoff: '已转人工', emergency: '急症已升级', night_collected: '夜间已收集·待次日跟进',
+            converted: '已转工单'
+        };
+        const PRIO = { P0: 'P0 急症·立即到院', P1: 'P1 优先处理', P2: 'P2 普通', P3: 'P3 低优先' };
+        const CHANNELS = ['电话', '微信', '美团', '抖音', '到店', '转介绍'];
+        const FIELD_LABEL = {
+            vaccinated: '疫苗', dewormed: '驱虫', travel: '外出/寄养', vomiting: '呕吐', diarrhea: '排便',
+            appetite: '精神食欲', duration: '持续时间', redflags: '红旗症状'
+        };
+
+        let state = {
+            tab: 'all', channel: '', q: '',
+            threads: [], counts: {}, currentId: null, detail: null,
+            doctors: null, rulesMeta: null,
+            settings: null
+        };
+
+        function pctText(v) { return (Number(v) || 0) + '%'; }
+
+        function prioPill(p) {
+            if (!p) return '';
+            return '<span class="p-pill p-' + esc(p) + '" title="' + esc(PRIO[p] || p) + '">' + esc(PRIO[p] || p) + '</span>';
+        }
+
+        function statusPill(t) {
+            let cls = 'st-' + t.status;
+            if (t.status === 'done' && !t.auto_handled) cls += ' manual';
+            let text = CH_STATUS[t.status] || t.status;
+            if (t.status === 'done') text = t.auto_handled ? '已自动处理' : '人工已处理';
+            return '<span class="st-pill ' + cls + '">' + esc(text) + '</span>';
+        }
+
+        function timeShort(v) {
+            if (!v) return '';
+            const s = String(v);
+            const m = s.match(/(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/);
+            if (!m) return s;
+            const now = new Date();
+            const isToday = Number(m[2]) === now.getMonth() + 1 && Number(m[3]) === now.getDate();
+            return (isToday ? '' : m[2] + '-' + m[3] + ' ') + m[4] + ':' + m[5];
+        }
+
+        /* ------------------------- 初始化 ------------------------- */
+        CHANNELS.forEach(c => {
+            const o = document.createElement('option');
+            o.value = c; o.textContent = c;
+            $('channelFilter').appendChild(o);
+            const o2 = document.createElement('option');
+            o2.value = c; o2.textContent = c;
+            $('ntChannel').appendChild(o2);
+        });
+        $('channelFilter').addEventListener('change', function () {
+            state.channel = this.value; loadList();
+        });
+
+        async function loadSettings() {
+            try {
+                const d = await App.api('/settings');
+                state.settings = d.settings;
+                state.rulesMeta = d.rules;
+                renderNightPill();
+            } catch (e) {
+                $('nightPill').textContent = '设置读取失败';
+            }
+        }
+
+        function renderNightPill() {
+            const s = state.settings || {};
+            const el = $('nightPill');
+            if (s.night_enabled === '1') {
+                const now = new Date();
+                const hm = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+                const start = s.night_start || '21:00', end = s.night_end || '09:00';
+                const on = start < end ? (hm >= start && hm < end) : (hm >= start || hm < end);
+                el.textContent = '🌙 夜间托管 ' + start + '–' + end + (on ? ' · 当前托管中' : ' · 当前人工时段');
+                el.classList.toggle('on', on);
+            } else {
+                el.textContent = '☀️ 夜间托管已关闭';
+                el.classList.remove('on');
+            }
+        }
+
+        /* ------------------------- 列表 ------------------------- */
+        function renderTabs() {
+            const c = state.counts || {};
+            const tabs = [
+                { k: 'all', label: '全部', n: c.total },
+                { k: 'pending', label: '待处理', n: c.pending },
+                { k: 'escalated', label: '需升级', n: c.escalated },
+                { k: 'auto', label: '自动已处理', n: c.auto_done },
+                { k: 'done', label: '人工已处理', n: Math.max(0, (c.done || 0) - (c.auto_done || 0)) },
+                { k: 'closed', label: '已关闭', n: c.closed }
+            ];
+            $('tabs').innerHTML = tabs.map(t =>
+                '<span class="cw-tab' + (state.tab === t.k ? ' on' : '') + '" data-tab="' + t.k + '">' +
+                t.label + (t.n != null ? '<b>' + t.n + '</b>' : '') + '</span>').join('');
+            $('tabs').querySelectorAll('[data-tab]').forEach(el => {
+                el.addEventListener('click', () => { state.tab = el.dataset.tab; loadList(); });
+            });
+        }
+
+        async function loadList() {
+            const params = new URLSearchParams();
+            if (state.tab === 'pending') params.set('status', 'pending');
+            if (state.tab === 'escalated') params.set('status', 'escalated');
+            if (state.tab === 'closed') params.set('status', 'closed');
+            if (state.tab === 'auto') params.set('auto', '1');
+            if (state.tab === 'done') params.set('status', 'done');
+            if (state.channel) params.set('channel', state.channel);
+            if (state.q) params.set('q', state.q);
+            try {
+                const data = await App.api('/consult?' + params.toString());
+                state.counts = data.counts;
+                let rows = data.rows || [];
+                if (state.tab === 'done') rows = rows.filter(r => !r.auto_handled);
+                state.threads = rows;
+                renderTabs();
+                renderList();
+            } catch (e) {
+                App.toast(e.message, 'error');
+            }
+        }
+
+        function renderList() {
+            const box = $('threadList');
+            if (!state.threads.length) {
+                box.innerHTML = '<div class="empty" style="padding:30px 10px;font-size:13px">暂无会话</div>';
+                return;
+            }
+            box.innerHTML = state.threads.map(t => {
+                return '<div class="cw-item' + (t.id === state.currentId ? ' on' : '') + '" data-id="' + t.id + '">' +
+                    '<div class="cw-item-top">' +
+                        '<span class="ch-tag">' + esc(t.channel) + '</span>' +
+                        '<span class="cw-item-name">' + esc(t.contact_name || '未留名') + '</span>' +
+                        (t.pet_name ? '<span style="font-size:11.5px;color:#809391">· ' + esc(t.pet_name) + '</span>' : '') +
+                        (t.is_night ? ' <span title="夜间咨询">🌙</span>' : '') +
+                        '<span class="cw-item-time">' + esc(timeShort(t.last_message_at)) + '</span>' +
+                    '</div>' +
+                    '<div class="cw-item-sum">' + esc(t.summary || '（无摘要）') + '</div>' +
+                    '<div class="cw-item-meta">' + prioPill(t.priority) + statusPill(t) +
+                        (t.dept ? '<span style="font-size:11px;color:#6b7f7c">' + esc(t.dept) + '</span>' : '') +
+                        (t.intake_id ? '<span style="font-size:11px;color:#1F8A70">预检 ' + t.intake_completeness + '%</span>' : '') +
+                    '</div>' +
+                '</div>';
+            }).join('');
+            box.querySelectorAll('.cw-item').forEach(el => {
+                el.addEventListener('click', () => selectThread(Number(el.dataset.id)));
+            });
+        }
+
+        /* ------------------------- 会话详情 ------------------------- */
+        async function selectThread(id, silent) {
+            state.currentId = id;
+            renderList();
+            try {
+                const d = await App.api('/consult/' + id);
+                state.detail = d;
+                renderChat();
+                renderSide();
+                const url = new URL(location.href);
+                url.searchParams.set('id', id);
+                history.replaceState(null, '', url.toString());
+            } catch (e) {
+                if (!silent) App.toast(e.message, 'error');
+            }
+        }
+
+        function renderChat() {
+            const d = state.detail;
+            if (!d) return;
+            const t = d.thread;
+            $('emptyChat').style.display = 'none';
+            $('chatPane').style.display = 'flex';
+
+            $('chatWho').innerHTML =
+                esc(t.contact_name || '未留名') +
+                '<span class="ch-tag">' + esc(t.channel) + '</span>' +
+                prioPill(t.priority) + statusPill(t) +
+                (t.is_night ? '<span class="night-pill" style="display:inline-block">🌙 夜间</span>' : '');
+            $('chatSub').textContent =
+                (t.phone || '未留手机号') + ' · ' + (t.pet_name ? '宠物：' + t.pet_name : '未关联宠物') +
+                (t.owner_id ? ' · 已匹配档案' : ' · 新客户/未匹配档案');
+
+            const msgs = (d.messages || []).filter(m => m.action !== 'draft');
+            const box = $('msgs');
+            if (!msgs.length) {
+                box.innerHTML = '<div class="empty">还没有消息</div>';
+            } else {
+                box.innerHTML = msgs.map(m => {
+                    if (m.role === 'system') {
+                        return '<div class="msg-row sys"><div class="sys-line">' + esc(m.content) + '</div></div>';
+                    }
+                    if (m.role === 'customer') {
+                        return '<div class="msg-row in"><div class="msg-tag">' + esc(t.contact_name || '客户') +
+                            ' · ' + esc(timeShort(m.created_at)) + '</div><div class="msg-bubble">' + esc(m.content) + '</div></div>';
+                    }
+                    // assistant / staff
+                    const act = m.action || '';
+                    const tagMap = {
+                        auto_faq: '🤖 AI 自动回复 · 命中 FAQ（0 次模型调用）',
+                        ask: '🤖 AI 追问 · 槽位收集',
+                        emergency: '⛔ 急症规则拦截 · 0 次模型调用',
+                        handoff: '🙋 AI 转人工',
+                        night_collect: '🌙 夜间托管 · 只收集不结论',
+                        staff_sent: '👤 前台回复',
+                        staff_edit: '✎ 前台操作'
+                    };
+                    const tag = m.role === 'staff' ? '👤 前台回复' : (tagMap[act] || 'AI 回复');
+                    return '<div class="msg-row out k-' + esc(act) + '"><div class="msg-tag">' + esc(tag) +
+                        ' · ' + esc(timeShort(m.created_at)) + '</div><div class="msg-bubble">' + esc(m.content) + '</div></div>';
+                }).join('');
+            }
+            box.scrollTop = box.scrollHeight;
+
+            // 建议稿编辑区
+            if (t.draft_reply && t.status !== 'closed') {
+                $('draftBox').style.display = 'block';
+                const kind = t.triage_stage === 'faq' ? 'FAQ 需人工确认' : '分诊建议稿';
+                $('draftKind').textContent = kind;
+                if (document.activeElement !== $('draftText') || $('draftText').dataset.for !== String(t.id)) {
+                    $('draftText').value = t.draft_reply;
+                    $('draftText').dataset.for = String(t.id);
+                }
+            } else {
+                $('draftBox').style.display = 'none';
+                $('draftText').value = '';
+                $('draftText').dataset.for = '';
+            }
+            const closed = t.status === 'closed';
+            $('replyInput').disabled = closed;
+            $('sendBtn').disabled = closed;
+            $('replyInput').placeholder = closed ? '会话已关闭' : '输入回复内容…（Enter 发送，Shift+Enter 换行）';
+        }
+
+        function renderSide() {
+            const d = state.detail;
+            if (!d) return;
+            const t = d.thread;
+            const slots = t.slots || {};
+            const stageText = STAGE[t.triage_stage] || t.triage_stage;
+            const pr = d.profile;
+            let html = '';
+
+            /* 分诊卡 */
+            html += '<div class="side-sec">' +
+                '<h4>分诊卡 <span style="font-weight:400;color:#93a5a3">#' + t.id + '</span></h4>' +
+                '<div class="triage-prio">' + prioPill(t.priority) +
+                    '<span style="font-size:12px;color:#6b7f7c">' + esc(stageText) + '</span></div>' +
+                '<div class="triage-grid">' +
+                    '<div class="triage-cell"><div class="k">建议科室</div><div class="v">' + esc(t.dept || '待判断') + '</div></div>' +
+                    '<div class="triage-cell"><div class="k">建议服务</div><div class="v">' + esc(t.service_type || '待判断') + '</div></div>' +
+                    '<div class="triage-cell"><div class="k">推荐医生</div><div class="v">' + esc(slots._doctor_name || '—') + '</div></div>' +
+                    '<div class="triage-cell"><div class="k">模型调用</div><div class="v">' + (d.stats.modelCalls || 0) + ' 次</div></div>' +
+                '</div>' +
+                (t.is_emergency ? '<div class="em-alert"><b>⛔ 急症规则已拦截</b><br>命中规则：' + esc(slots._emergency || '急症红旗') + '，已加急升级，不参与排队。</div>' : '') +
+                (t.draft_reply ? '<div class="draft-hint">已生成建议稿，等待前台确认后发送。</div>' : '') +
+                (d.stats.overridden ? '<div class="draft-hint" style="background:#eef4ff;border-color:#cfdaee;color:#3b568c">该会话已被人工改判过。</div>' : '') +
+                '<button class="side-btn soft" id="sideOverride">改判分诊</button>' +
+                '<button class="side-btn" id="sideConvert">转为预约工单</button>' +
+            '</div>';
+
+            /* 客户档案 */
+            html += '<div class="side-sec"><h4>客户档案' + (pr ? '<span style="font-weight:400;color:#1F8A70">' + (pr.isOld ? '老客户' : '已建档·未就诊') + '</span>' : '<span style="font-weight:400;color:#93a5a3">未匹配</span>') + '</h4>';
+            if (pr) {
+                html += '<div class="prof-name">' + esc(pr.owner.name) + ' <span style="font-weight:400;font-size:12px;color:#93a5a3">' + esc(pr.owner.phone) + '</span></div>';
+                html += '<div class="pet-chip-row">' + (pr.pets || []).map(p =>
+                    '<span class="pet-chip">' + esc(p.pet_name) + (p.pet_type ? ' · ' + esc(p.pet_type) : '') + (p.age ? ' · ' + p.age + '岁' : '') + '</span>').join('') + '</div>';
+                if ((pr.pets || []).length > 1) {
+                    html += '<div style="font-size:11.5px;color:#C77C28;margin-top:6px">多宠家庭：先确认这次是哪一只。</div>';
+                }
+                if ((pr.treatments || []).length) {
+                    html += '<div style="margin-top:10px;font-size:11px;color:#8a9a98">最近就诊</div>' +
+                        pr.treatments.map(x => '<div class="treat-item"><b>' + esc(String(x.treat_time || '').slice(0, 10)) + ' · ' + esc(x.pet_name) + '</b><br>' +
+                            esc(x.diagnose || '未记录') + (x.doc_name ? ' · ' + esc(x.doc_name) : '') +
+                            (x.med_used ? '<br>用药：' + esc(x.med_used) : '') + '</div>').join('');
+                } else {
+                    html += '<div style="font-size:12px;color:#8a9a98;margin-top:8px">还没有就诊记录，按新客户接待。</div>';
+                }
+            } else {
+                html += '<div style="font-size:12.5px;color:#6b7f7c;line-height:1.6">没有匹配到主人档案（未留手机号或新客）。<br>按新客户接待，不要假装认识对方；可先登记姓名、手机号和宠物名。</div>';
+            }
+            html += '</div>';
+
+            /* 预检单 */
+            html += '<div class="side-sec"><h4>预检单' + (d.intake ? '<span style="font-weight:400;color:#6b7f7c">完整度 ' + d.intake.completeness + '%</span>' : '') + '</h4>';
+            if (d.intake) {
+                const f = d.intake;
+                html += '<div class="bar-outer"><div class="bar-inner' + (f.completeness < 100 ? ' warn' : '') + '" style="width:' + f.completeness + '%"></div></div>';
+                html += '<div style="font-size:12px;color:#6b7f7c">状态：' + esc(f.status) + ' · 第 ' + f.id + ' 号</div>';
+                if (f.missing_fields && f.missing_fields.length) {
+                    html += '<div style="margin-top:6px"><span style="font-size:11.5px;color:#8a9a98">缺项：</span>' +
+                        f.missing_fields.map(k => '<span class="miss-chip">' + esc(FIELD_LABEL[k] || k) + '</span>').join('') + '</div>';
+                }
+                if (f.flagged) html += '<div class="flag-box">🚩 红旗预警：' + esc(f.flag_note || '命中红旗项') + '</div>';
+                html += '<button class="side-btn soft" onclick="location.href=\'intake.html?id=' + f.id + '\'">查看 / 编辑预检单</button>';
+                html += '<div class="form-hint" style="margin-top:6px">H5 链接：intake-h5.html?token=' + esc(f.token) + '</div>';
+            } else {
+                html += '<div style="font-size:12.5px;color:#6b7f7c;line-height:1.6">尚未生成预检单。可从本次会话自动预填疫苗、呕吐、排便、精神食欲等字段，或转工单时自动生成。</div>' +
+                    '<button class="side-btn" id="makeIntakeBtn">从会话生成预检单</button>';
+            }
+            html += '</div>';
+
+            $('sidePane').innerHTML = html;
+            const bind = (id, fn) => { const el = $(id); if (el) el.addEventListener('click', fn); };
+            bind('sideOverride', openOverride);
+            bind('sideConvert', openConvert);
+            bind('makeIntakeBtn', async () => {
+                try {
+                    const r = await App.api('/intake/from-thread/' + t.id, { method: 'POST', body: {} });
+                    App.toast(r.msg || '预检单已生成', 'success');
+                    await selectThread(t.id, true);
+                } catch (e) { App.toast(e.message, 'error'); }
+            });
+        }
+
+        /* ------------------------- 发送 ------------------------- */
+        async function sendReply(content, sendDraft) {
+            if (!state.currentId) return;
+            const text = String(content || '').trim();
+            if (!sendDraft && !text) { App.toast('请输入回复内容', 'warning'); return; }
+            const btn = $('sendBtn');
+            btn.disabled = true;
+            try {
+                const d = await App.api('/consult/' + state.currentId + '/reply', {
+                    method: 'POST', body: { content: sendDraft ? undefined : text, send_draft: !!sendDraft }
+                });
+                state.detail = d;
+                $('replyInput').value = '';
+                $('draftText').dataset.for = '';
+                renderChat(); renderSide();
+                App.toast('回复已发送', 'success');
+                loadList();
+            } catch (e) {
+                App.toast(e.message, 'error');
+                btn.disabled = false;
+            }
+        }
+
+        $('sendBtn').addEventListener('click', () => sendReply($('replyInput').value, false));
+        $('replyInput').addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendReply(this.value, false); }
+        });
+        $('draftSendBtn').addEventListener('click', function () {
+            const v = $('draftText').value.trim();
+            if (!v) return App.toast('建议稿内容为空', 'warning');
+            sendReply(v, false);
+        });
+        $('draftResetBtn').addEventListener('click', function () {
+            if (state.detail && state.detail.thread.draft_reply) {
+                $('draftText').value = state.detail.thread.draft_reply;
+                App.toast('已还原为 AI 建议稿');
+            }
+        });
+
+        $('closeBtn').addEventListener('click', async function () {
+            if (!state.currentId) return;
+            if (!confirm('确认关闭该会话？关闭后不能再发送客户消息。')) return;
+            try {
+                await App.api('/consult/' + state.currentId + '/close', { method: 'POST', body: {} });
+                App.toast('会话已关闭', 'success');
+                await selectThread(state.currentId, true);
+                loadList();
+            } catch (e) { App.toast(e.message, 'error'); }
+        });
+
+        /* ------------------------- 新建会话 ------------------------- */
+        $('newThreadBtn').addEventListener('click', function () {
+            $('ntName').value = ''; $('ntPhone').value = ''; $('ntPet').value = ''; $('ntMessage').value = '';
+            App.openModal('newThreadModal');
+        });
+        $('ntSubmit').addEventListener('click', async function () {
+            const body = {
+                channel: $('ntChannel').value,
+                contact_name: $('ntName').value.trim(),
+                phone: $('ntPhone').value.trim(),
+                pet_name: $('ntPet').value.trim(),
+                message: $('ntMessage').value.trim()
+            };
+            if (!body.message) return App.toast('请填写客户咨询内容', 'warning');
+            const btn = this; btn.disabled = true;
+            try {
+                const d = await App.api('/consult', { method: 'POST', body });
+                App.closeModal('newThreadModal');
+                App.toast('会话已创建，已按规则自动处理', 'success');
+                await loadList();
+                await selectThread(d.thread.id);
+            } catch (e) { App.toast(e.message, 'error'); }
+            finally { btn.disabled = false; }
+        });
+
+        /* ------------------------- 模拟客户消息 ------------------------- */
+        $('simulateBtn').addEventListener('click', function () {
+            $('simText').value = '';
+            App.openModal('simModal');
+        });
+        $('simSubmit').addEventListener('click', async function () {
+            const text = $('simText').value.trim();
+            if (!text) return App.toast('请输入客户消息', 'warning');
+            const btn = this; btn.disabled = true;
+            try {
+                const d = await App.api('/consult/' + state.currentId + '/messages', { method: 'POST', body: { content: text } });
+                state.detail = d;
+                App.closeModal('simModal');
+                renderChat(); renderSide();
+                loadList();
+                App.toast('客户消息已处理', 'success');
+            } catch (e) { App.toast(e.message, 'error'); }
+            finally { btn.disabled = false; }
+        });
+
+        /* ------------------------- 改判 ------------------------- */
+        function openOverride() {
+            const t = state.detail.thread;
+            $('ovPriority').value = '';
+            $('ovDept').value = t.dept || '';
+            $('ovService').value = '';
+            $('ovNote').value = '';
+            App.openModal('overrideModal');
+        }
+        $('overrideBtn').addEventListener('click', openOverride);
+        $('ovSubmit').addEventListener('click', async function () {
+            const body = {};
+            if ($('ovPriority').value) body.priority = $('ovPriority').value;
+            if ($('ovDept').value.trim() && $('ovDept').value.trim() !== (state.detail.thread.dept || '')) body.dept = $('ovDept').value.trim();
+            if ($('ovService').value) body.service_type = $('ovService').value;
+            if ($('ovNote').value.trim()) body.note = $('ovNote').value.trim();
+            if (!body.priority && !body.dept && !body.service_type) return App.toast('没有修改任何内容', 'warning');
+            const btn = this; btn.disabled = true;
+            try {
+                const d = await App.api('/consult/' + state.currentId + '/override', { method: 'POST', body });
+                state.detail = d;
+                App.closeModal('overrideModal');
+                renderChat(); renderSide(); loadList();
+                App.toast('已保存改判', 'success');
+            } catch (e) { App.toast(e.message, 'error'); }
+            finally { btn.disabled = false; }
+        });
+
+        /* ------------------------- 转工单 ------------------------- */
+        async function loadDoctors() {
+            if (state.doctors) return state.doctors;
+            try { state.doctors = await App.api('/doctors'); } catch (e) { state.doctors = []; }
+            return state.doctors;
+        }
+        async function openConvert() {
+            const t = state.detail.thread;
+            $('cvService').value = ['挂号', '疫苗', '手术', '体检', '驱虫', '美容'].includes(t.service_type) ? t.service_type : '挂号';
+            const d = new Date(Date.now() + 60 * 60000);
+            const pad = n => String(n).padStart(2, '0');
+            $('cvTime').value = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+            $('cvNote').value = '';
+            const docs = await loadDoctors();
+            $('cvDoctor').innerHTML = '<option value="">暂不指定</option>' + (docs || []).map(dc =>
+                '<option value="' + dc.id + '">' + esc(dc.doc_name) + (dc.specialty ? ' · ' + esc(dc.specialty) : '') + '</option>').join('');
+            const slots = t.slots || {};
+            if (slots._doctor_id) $('cvDoctor').value = String(slots._doctor_id);
+            App.openModal('convertModal');
+        }
+        $('convertBtn').addEventListener('click', openConvert);
+        $('cvSubmit').addEventListener('click', async function () {
+            const body = {
+                service_type: $('cvService').value,
+                appoint_time: $('cvTime').value,
+                doctor_id: $('cvDoctor').value ? Number($('cvDoctor').value) : null,
+                note: $('cvNote').value.trim()
+            };
+            if (!body.appoint_time) return App.toast('请选择预约时间', 'warning');
+            const btn = this; btn.disabled = true;
+            try {
+                const r = await App.api('/consult/' + state.currentId + '/convert', { method: 'POST', body });
+                App.closeModal('convertModal');
+                App.toast(r.msg || '已生成工单', 'success');
+                if (state.detail) state.detail.thread = r.detail.thread;
+                await selectThread(state.currentId, true);
+                loadList();
+            } catch (e) { App.toast(e.message, 'error'); }
+            finally { btn.disabled = false; }
+        });
+
+        /* ------------------------- 晨报 ------------------------- */
+        $('morningBtn').addEventListener('click', async function () {
+            $('morningBody').innerHTML = '加载中…';
+            App.openModal('morningModal');
+            try {
+                const r = await App.api('/consult/morning-report');
+                const c = r.counts;
+                let html = '<div class="cw-summary-row" style="margin-bottom:14px">' +
+                    miniKpi('夜间会话', c.total) + miniKpi('自动处理', c.auto_done) +
+                    miniKpi('急症升级', c.emergency, c.emergency ? '#C0453C' : '') +
+                    miniKpi('待次日跟进', c.followup, c.followup ? '#C77C28' : '') + '</div>';
+                html += '<div class="form-hint" style="margin-bottom:10px">统计窗口：' + esc(r.window.start) + ' → ' + esc(r.window.end) + '（夜间托管 ' + esc(r.window.night_start) + '–' + esc(r.window.night_end) + '）</div>';
+                if (!r.items.length) {
+                    html += '<div class="empty">这个夜间时段没有收到咨询</div>';
+                } else {
+                    html += r.items.map(it => {
+                        const statusText = (it.status === 'escalated' ? '需升级' : it.status === 'pending' ? '待处理' : it.status === 'done' ? (it.auto_handled ? '自动已处理' : '已处理') : '已关闭');
+                        return '<div class="morning-item">' +
+                            '<div style="padding-top:2px">' + prioPill(it.priority) + '</div>' +
+                            '<div class="body"><div class="t">' + esc(it.contact_name || '未留名') + ' · ' + esc(it.channel) + ' · ' + esc(timeShort(it.created_at)) + ' · ' + esc(statusText) + (it.is_emergency ? ' · ⛔ 急症' : '') + '</div>' +
+                            '<div class="s">' + esc(it.summary || '') + (it.dept ? '　建议：' + esc(it.dept) : '') + '</div></div>' +
+                            '<button class="btn btn-sm btn-primary" data-goto="' + it.id + '">去处理</button></div>';
+                    }).join('');
+                }
+                $('morningBody').innerHTML = html;
+                $('morningBody').querySelectorAll('[data-goto]').forEach(b => {
+                    b.addEventListener('click', function () {
+                        App.closeModal('morningModal');
+                        state.tab = 'all';
+                        loadList().then(() => selectThread(Number(this.dataset.goto)));
+                    });
+                });
+            } catch (e) {
+                $('morningBody').innerHTML = '<div class="empty">加载失败：' + esc(e.message) + '</div>';
+            }
+        });
+        function miniKpi(k, v, color) {
+            return '<div class="mini-kpi"><div class="k">' + esc(k) + '</div><div class="v" style="' + (color ? 'color:' + color : '') + '">' + esc(String(v)) + '</div></div>';
+        }
+
+        /* ------------------------- 启动 ------------------------- */
+        (async function init() {
+            await loadSettings();
+            await loadList();
+            const id = Number(new URLSearchParams(location.search).get('id'));
+            if (id) await selectThread(id);
+            else if (state.threads.length) {
+                // 默认选中最靠前（需升级 / P0 优先）的会话，直接看到工作台在做什么
+                await selectThread(state.threads[0].id, true);
+            }
+        })();
+    })();
+    </script>
+</body>
+</html>

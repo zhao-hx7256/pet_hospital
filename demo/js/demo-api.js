@@ -31,7 +31,8 @@
         medicines: clone(rowsOf(D.lists.medicines)),
         bills: clone(rowsOf(D.lists.bills)),
         portal: clone(D.portal),
-        queueToday: clone(D.queueToday)
+        queueToday: clone(D.queueToday),
+        display: null
     };
 
     var nextId = function (arr) {
@@ -272,6 +273,51 @@
         };
     }
 
+    /* ---------------- 叫号状态在内存里流转（大屏跟着实时变化） ---------------- */
+    var PRIO_RANK = { P0: 0, P1: 1, P2: 2, P3: 3 };
+    function prioRank(p) { return PRIO_RANK[p] === undefined ? 2 : PRIO_RANK[p]; }
+    function recomputeDisplay() {
+        var rows = (db.queueToday && db.queueToday.rows) || [];
+        // 队列行里没有医生姓名时，回落到快照里已有的映射，避免大屏少一行字
+        var docMap = {};
+        ((D.display && D.display.calling) || []).forEach(function (c) { docMap[c.ticketNo] = c.doctor; });
+        var mapRow = function (r) {
+            return {
+                ticketNo: r.ticket_no, room: r.room,
+                doctor: r.doc_name || r.doctor_name || docMap[r.ticket_no] || '',
+                petName: r.pet_name || '',
+                priority: r.priority || 'P2'
+            };
+        };
+        var calling = rows.filter(function (r) { return r.status === '叫号中'; })
+            .map(mapRow)
+            .sort(function (a, b) { return prioRank(a.priority) - prioRank(b.priority); });
+        var waiting = rows.filter(function (r) { return r.status === '等待'; }).slice()
+            .sort(function (a, b) {
+                var d = prioRank(a.priority || 'P2') - prioRank(b.priority || 'P2');
+                return d || String(a.ticket_no).localeCompare(String(b.ticket_no));
+            });
+        var finished = rows.filter(function (r) { return r.status === '完成'; });
+        // 预计等待按「最长的一队」算，和真实后端口径一致
+        var perDoc = {};
+        waiting.forEach(function (r) {
+            var k = r.doc_id || r.doc_name || r.room || '?';
+            perDoc[k] = (perDoc[k] || 0) + 1;
+        });
+        var longest = Object.keys(perDoc).reduce(function (m, k) { return Math.max(m, perDoc[k]); }, 0);
+        var avg = (db.queueToday && db.queueToday.avgMinutes) || 15;
+        db.display = {
+            date: (db.queueToday && db.queueToday.date) || '',
+            time: new Date().toTimeString().slice(0, 5),
+            calling: calling,
+            waitingTotal: waiting.length,
+            urgentWaiting: waiting.filter(function (r) { return (r.priority || 'P2') === 'P0'; }).length,
+            finishedToday: finished.length,
+            eta: longest * avg,
+            next: waiting.slice(0, 4).map(function (r) { return r.ticket_no; })
+        };
+    }
+
     /* ---------------- 路由 ---------------- */
     async function route(url, init) {
         var p = url.pathname.replace(/^\/api/, '');
@@ -363,6 +409,7 @@
         }
 
         /* ---- 叫号 ---- */
+        if (p === '/queue/display') { if (!db.display) recomputeDisplay(); return json(db.display); }
         if (p === '/queue/today') return json(db.queueToday);
         if (p === '/queue/board') return json(D.queueBoard);
         if (p === '/queue/checkin') {
@@ -376,6 +423,7 @@
             };
             db.queueToday.rows.push(row);
             db.queueToday.waiting = db.queueToday.rows.filter(function (r) { return r.status === '等待'; }).length;
+            recomputeDisplay();
             return json(row);
         }
         var act = p.match(/^\/queue\/(\d+)\/(call|skip|complete)$/);
@@ -386,6 +434,7 @@
                 if (act[2] === 'call') target.called_at = new Date().toISOString();
             }
             db.queueToday.waiting = db.queueToday.rows.filter(function (r) { return r.status === '等待'; }).length;
+            recomputeDisplay();
             return json(okBody());
         }
 
@@ -424,6 +473,8 @@
 
         return json({ error: '演示环境未包含该接口：' + method + ' ' + p }, 404);
     }
+
+    if (db.queueToday && db.queueToday.rows && db.queueToday.rows.length) recomputeDisplay();
 
     /* ---------------- 安装：拦下 /api/* ---------------- */
     var rawFetch = window.fetch.bind(window);

@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>规则与知识设置 - 宠物医院院内工作台</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .st-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; flex-wrap: wrap; gap: 10px; }
+        .st-top h2 { font-size: 20px; color: var(--text); display: flex; align-items: center; gap: 8px; }
+        .st-top .sub { font-size: 12.5px; color: var(--muted); font-weight: 400; }
+        .set-grid { display: grid; grid-template-columns: 1.1fr .9fr; gap: 18px; align-items: start; }
+        .set-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px dashed #e8efed; }
+        .set-row:first-of-type { border-top: none; padding-top: 0; }
+        .set-row .lbl { font-size: 13.5px; font-weight: 600; color: var(--text); }
+        .set-row .desc { font-size: 12px; color: var(--muted); margin-top: 3px; line-height: 1.5; }
+        .set-row input[type=time], .set-row input[type=text] { padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; font-size: 13.5px; font-family: inherit; width: 150px; }
+        .switch { position: relative; display: inline-block; width: 44px; height: 24px; flex-shrink: 0; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; inset: 0; background: #cfdad8; transition: .2s; border-radius: 24px; }
+        .slider:before { content: ''; position: absolute; height: 18px; width: 18px; left: 3px; bottom: 3px; background: #fff; transition: .2s; border-radius: 50%; }
+        .switch input:checked + .slider { background: var(--primary); }
+        .switch input:checked + .slider:before { transform: translateX(20px); }
+        .rule-list { display: flex; flex-direction: column; gap: 8px; }
+        .rule-item { background: #f8fbfa; border: 1px solid #e6efed; border-radius: 8px; padding: 9px 11px; }
+        .rule-item .n { font-size: 13px; font-weight: 600; color: var(--text); display: flex; justify-content: space-between; gap: 8px; }
+        .rule-item .d { font-size: 12px; color: #5c7370; line-height: 1.5; margin-top: 3px; }
+        .rule-tag { font-size: 11px; padding: 1px 7px; border-radius: 9px; background: #fde8e6; color: #C0453C; white-space: nowrap; font-weight: 600; }
+        .rule-note { font-size: 12px; color: var(--muted); line-height: 1.65; background: #f6f9f8; border-radius: 8px; padding: 10px 12px; margin-top: 12px; }
+        .faq-table td { vertical-align: top; }
+        .faq-q { font-weight: 600; color: var(--text); font-size: 13.5px; }
+        .faq-kw { font-size: 11.5px; color: #6b7f7c; margin-top: 3px; word-break: break-all; }
+        .faq-ans { font-size: 12.5px; color: #506764; line-height: 1.55; max-width: 360px; }
+        .auto-yes { background: #d9f2ee; color: #0f6b5c; }
+        .auto-no { background: #fff3cd; color: #856404; }
+        .modal-content.wide { width: 640px; }
+        .form-check { display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--text); cursor: pointer; }
+        .form-check input { width: auto; }
+        @media (max-width: 1000px) { .set-grid { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🏥 宠物医院 · 院内工作台</h1>
+        <div class="user-info">
+            <span>👤 <span id="userName"></span>（<span id="userRole"></span>）</span>
+            <span class="logout">退出登录</span>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="sidebar" id="sidebar"></div>
+        <div class="main">
+            <div class="st-top">
+                <h2>⚙️ 规则与知识设置 <span class="sub">急症规则 / FAQ 自动回复 / 夜间托管开关，改完立即生效</span></h2>
+                <button class="btn" id="refreshBtn">🔄 刷新</button>
+            </div>
+
+            <div class="set-grid">
+                <!-- 运行设置 -->
+                <div class="panel">
+                    <h2 style="font-size:16px;margin-bottom:14px">运行设置</h2>
+                    <div class="set-row">
+                        <div><div class="lbl">🌙 夜间托管</div><div class="desc">营业时间外自动接管咨询：FAQ 照常自动答，症状类只收集信息不抢答结论，急症仍按规则直接给急诊指引并升级。</div></div>
+                        <label class="switch"><input type="checkbox" id="sNight"><span class="slider"></span></label>
+                    </div>
+                    <div class="set-row">
+                        <div><div class="lbl">托管时段</div><div class="desc">结束后前台可在「咨询工作台 → 夜间晨报」一键查看夜间新增咨询。</div></div>
+                        <div style="display:flex;align-items:center;gap:6px">
+                            <input type="time" id="sNightStart"> <span style="color:#8a9a98">至</span> <input type="time" id="sNightEnd">
+                        </div>
+                    </div>
+                    <div class="set-row">
+                        <div><div class="lbl">FAQ 自动发送</div><div class="desc">关闭后，所有 FAQ 命中都只生成建议稿，需要前台人工确认后才会发给客户。</div></div>
+                        <label class="switch"><input type="checkbox" id="sAuto"><span class="slider"></span></label>
+                    </div>
+                    <div class="set-row">
+                        <div><div class="lbl">医院名称</div><div class="desc">用于预检 H5 页面与话术。</div></div>
+                        <input type="text" id="sName" maxlength="30" style="width:180px">
+                    </div>
+                    <div class="set-row">
+                        <div><div class="lbl">营业时间</div><div class="desc">用于工单冲突检测与 FAQ 口径。</div></div>
+                        <input type="text" id="sHours" maxlength="20" placeholder="09:00-21:00" style="width:150px">
+                    </div>
+                    <div style="display:flex;justify-content:flex-end;margin-top:14px">
+                        <button class="btn btn-primary" id="saveSettingsBtn">保存设置</button>
+                    </div>
+                    <div class="rule-note">口径说明：医疗判断默认人工在环——症状类分诊结论只生成建议稿，前台确认后发送；只有纯院内 FAQ 允许自动发送。夜间模式下症状咨询不给科室结论。</div>
+                </div>
+
+                <!-- 规则说明 -->
+                <div class="panel">
+                    <h2 style="font-size:16px;margin-bottom:14px">确定性规则层 <span style="font-size:12px;color:var(--muted);font-weight:400">0 次模型调用</span></h2>
+                    <div class="rule-list" id="ruleList"></div>
+                    <div class="rule-note" id="ruleNote"></div>
+                </div>
+            </div>
+
+            <!-- FAQ 知识库 -->
+            <div class="panel" style="margin-top:18px">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:10px;flex-wrap:wrap">
+                    <h2 style="font-size:16px;margin:0">📚 院内 FAQ 知识库 <span style="font-size:12px;color:var(--muted);font-weight:400">关键词命中即匹配，命中次数用于发现知识缺口</span></h2>
+                    <button class="btn btn-primary" id="addFaqBtn">➕ 新增 FAQ</button>
+                </div>
+                <div class="table-wrap">
+                    <table class="faq-table">
+                        <thead>
+                            <tr>
+                                <th style="width:90px">分类</th>
+                                <th>问题 / 关键词</th>
+                                <th>标准回答</th>
+                                <th style="width:86px">回复方式</th>
+                                <th style="width:54px">启用</th>
+                                <th style="width:60px">命中</th>
+                                <th style="width:110px">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="faqTable"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- FAQ 编辑 -->
+    <div class="modal" id="faqModal">
+        <div class="modal-content wide">
+            <div class="modal-header"><h3 id="faqModalTitle">新增 FAQ</h3><span class="close-btn" data-close>&times;</span></div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="req">分类</label>
+                    <input id="fCategory" list="faqCats" maxlength="30" placeholder="例如：营业与到院">
+                    <datalist id="faqCats">
+                        <option value="营业与到院"></option><option value="价格与费用"></option>
+                        <option value="就诊流程"></option><option value="术后护理"></option>
+                        <option value="预防保健"></option><option value="院内咨询"></option>
+                    </datalist>
+                </div>
+                <div class="form-group">
+                    <label class="req">标准问题</label>
+                    <input id="fQuestion" maxlength="200" placeholder="例如：你们几点开门？">
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="req">关键词</label>
+                <input id="fKeywords" maxlength="300" placeholder="多个用逗号分隔，例如：几点开门,几点关门,营业时间">
+                <div class="form-hint">用户在消息里说到任意一个关键词即算命中候选；命中越多分越高。注意不要用「多少钱」这类过于宽泛的词。</div>
+            </div>
+            <div class="form-group">
+                <label class="req">标准回答</label>
+                <textarea id="fAnswer" rows="4" maxlength="2000" placeholder="按医院统一口径填写，价格/时间/流程要具体。"></textarea>
+            </div>
+            <div style="display:flex;gap:24px;margin-bottom:16px">
+                <label class="form-check"><input type="checkbox" id="fAuto" checked> 允许自动发送（不勾选则只生成建议稿）</label>
+                <label class="form-check"><input type="checkbox" id="fEnabled" checked> 启用</label>
+            </div>
+            <div style="display:flex;gap:10px;justify-content:flex-end;">
+                <button class="btn" data-close>取消</button>
+                <button class="btn btn-primary" id="faqSaveBtn">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script>
+    (function () {
+        if (!App.initPage('settings')) return;
+        const $ = id => document.getElementById(id);
+        const esc = App.escapeHtml;
+        let faqs = [], rules = null, editingId = null;
+
+        async function load() {
+            try {
+                const d = await App.api('/settings');
+                const s = d.settings || {};
+                faqs = d.faqs || [];
+                rules = d.rules || {};
+                $('sNight').checked = s.night_enabled === '1';
+                $('sNightStart').value = s.night_start || '21:00';
+                $('sNightEnd').value = s.night_end || '09:00';
+                $('sAuto').checked = s.auto_send_enabled === '1';
+                $('sName').value = s.clinic_name || '';
+                $('sHours').value = s.clinic_hours || '';
+                renderRules();
+                renderFaqs();
+            } catch (e) { App.toast(e.message, 'error'); }
+        }
+
+        function renderRules() {
+            if (!rules) return;
+            let html = (rules.emergency || []).map(r =>
+                '<div class="rule-item"><div class="n"><span>' + esc(r.name) + '</span><span class="rule-tag">急症 · P0</span></div>' +
+                '<div class="d">' + esc(r.desc) + '</div></div>').join('');
+            if (rules.handoff) {
+                html += '<div class="rule-item"><div class="n"><span>' + esc(rules.handoff.name) + '</span><span class="rule-tag" style="background:#fff3e0;color:#856404">转人工 · P1</span></div>' +
+                    '<div class="d">' + esc(rules.handoff.desc) + '</div></div>';
+            }
+            $('ruleList').innerHTML = html;
+            $('ruleNote').innerHTML = '<b>槽位追问：</b>依次只问缺少的槽位（' +
+                (rules.slots || []).map(s => esc(s.label)).join(' / ') + '），最多 ' + esc(rules.maxAskRounds || 4) + ' 轮；' +
+                '<br><b>优先级口径：</b>P0 急症立即到院 · P1 优先处理 · P2 普通 · P3 低优先（疫苗/驱虫/美容/体检等）。' +
+                '<br>急症规则会先排除「以前发生过、现在已恢复」的历史描述，避免误拦；症状类咨询默认只生成建议稿，由前台确认后发送。';
+        }
+
+        function renderFaqs() {
+            const tbody = $('faqTable');
+            if (!faqs.length) {
+                App.renderEmpty(tbody, 7, '还没有 FAQ，点击右上角「新增 FAQ」添加');
+                return;
+            }
+            tbody.innerHTML = faqs.map(f =>
+                '<tr><td>' + esc(f.category) + '</td>' +
+                '<td><div class="faq-q">' + esc(f.question) + '</div><div class="faq-kw">🔑 ' + esc(f.keywords) + '</div></td>' +
+                '<td><div class="faq-ans">' + esc(f.answer) + '</div></td>' +
+                '<td><span class="badge ' + (f.auto_reply ? 'auto-yes' : 'auto-no') + '">' + (f.auto_reply ? '自动发送' : '仅建议稿') + '</span></td>' +
+                '<td>' + (f.enabled ? '✅' : '—') + '</td>' +
+                '<td>' + (f.hit_count || 0) + '</td>' +
+                '<td class="actions"><button class="btn-sm btn-primary" data-edit="' + f.id + '">编辑</button>' +
+                '<button class="btn-sm btn-danger" data-del="' + f.id + '">删除</button></td></tr>').join('');
+            tbody.querySelectorAll('[data-edit]').forEach(b => b.addEventListener('click', () => openFaq(Number(b.dataset.edit))));
+            tbody.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', async () => {
+                if (!confirm('确认删除这条 FAQ？')) return;
+                try {
+                    await App.api('/settings/faq/' + b.dataset.del, { method: 'DELETE' });
+                    App.toast('已删除', 'success');
+                    load();
+                } catch (e) { App.toast(e.message, 'error'); }
+            }));
+        }
+
+        function openFaq(id) {
+            const f = id ? faqs.find(x => x.id === id) : null;
+            editingId = f ? f.id : null;
+            $('faqModalTitle').textContent = f ? '编辑 FAQ' : '新增 FAQ';
+            $('fCategory').value = f ? f.category : '院内咨询';
+            $('fQuestion').value = f ? f.question : '';
+            $('fKeywords').value = f ? f.keywords : '';
+            $('fAnswer').value = f ? f.answer : '';
+            $('fAuto').checked = f ? !!f.auto_reply : true;
+            $('fEnabled').checked = f ? !!f.enabled : true;
+            App.openModal('faqModal');
+        }
+        $('addFaqBtn').addEventListener('click', () => openFaq(null));
+        $('faqSaveBtn').addEventListener('click', async function () {
+            const body = {
+                category: $('fCategory').value.trim() || '院内咨询',
+                question: $('fQuestion').value.trim(),
+                keywords: $('fKeywords').value.trim(),
+                answer: $('fAnswer').value.trim(),
+                auto_reply: $('fAuto').checked,
+                enabled: $('fEnabled').checked
+            };
+            if (!body.question) return App.toast('请填写标准问题', 'warning');
+            if (!body.keywords) return App.toast('请填写关键词', 'warning');
+            if (!body.answer) return App.toast('请填写标准回答', 'warning');
+            const btn = this; btn.disabled = true;
+            try {
+                await App.api(editingId ? '/settings/faq/' + editingId : '/settings/faq', {
+                    method: editingId ? 'PUT' : 'POST', body
+                });
+                App.closeModal('faqModal');
+                App.toast('FAQ 已保存', 'success');
+                await load();
+            } catch (e) { App.toast(e.message, 'error'); }
+            finally { btn.disabled = false; }
+        });
+
+        $('saveSettingsBtn').addEventListener('click', async function () {
+            const body = {
+                night_enabled: $('sNight').checked ? '1' : '0',
+                night_start: $('sNightStart').value,
+                night_end: $('sNightEnd').value,
+                auto_send_enabled: $('sAuto').checked ? '1' : '0',
+                clinic_name: $('sName').value.trim(),
+                clinic_hours: $('sHours').value.trim()
+            };
+            if (!body.night_start || !body.night_end) return App.toast('请填写托管时段', 'warning');
+            if (!body.clinic_name) return App.toast('请填写医院名称', 'warning');
+            const btn = this; btn.disabled = true;
+            try {
+                await App.api('/settings', { method: 'PUT', body });
+                App.toast('设置已保存，立即生效', 'success');
+                await load();
+            } catch (e) { App.toast(e.message, 'error'); }
+            finally { btn.disabled = false; }
+        });
+
+        $('refreshBtn').addEventListener('click', () => { load(); App.toast('已刷新'); });
+        load();
+    })();
+    </script>
+</body>
+</html>

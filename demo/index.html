@@ -46,9 +46,10 @@
     .section-sub { color: var(--muted); font-size: 13px; margin-bottom: 20px; }
     .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
     .cards.two { grid-template-columns: repeat(2, 1fr); }
-    /* 四张卡：上排两张（各占 3 列），下排两张（各占 3 列，放得下运行器） */
+    /* 五张卡：上排两张工作流（各占 3 列），下排三张产品界面（各占 2 列） */
     .cards.four { grid-template-columns: repeat(6, 1fr); align-items: start; }
     .cards.four > .card { grid-column: span 3; }
+    .cards.four > .card:nth-child(n+3) { grid-column: span 2; }
     /* 两张下有运行器，结果高度不固定：正文不再撑满，避免中间出现大块空白 */
     .cards.four > .card p { flex: 0 0 auto; }
     .cards.four > .card .dr-out { margin-top: 0; }
@@ -95,7 +96,7 @@
     @media (max-width: 860px) {
         .metrics { grid-template-columns: repeat(2, 1fr); gap: 14px; }
         .cards, .cards.four, .two { grid-template-columns: 1fr; }
-        .cards.four > .card { grid-column: auto; }
+        .cards.four > .card, .cards.four > .card:nth-child(n+3) { grid-column: auto; }
         .hero h1 { font-size: 23px; }
         .hero { padding: 40px 0 44px; }
     }
@@ -128,29 +129,13 @@
 </div>
 
 <div class="wrap">
-    <h2 class="section-title">四个入口：两个界面，两个工作流</h2>
-    <div class="section-sub">①–② 是产品界面，共用同一套数据；③–④ 是把两个 Dify 工作流拆开，在卡片里就能直接跑一次。</div>
+    <h2 class="section-title">五个入口：三个界面，两个工作流</h2>
+    <div class="section-sub">①–② 是把两个 Dify 工作流拆开，在卡片里就能直接跑一次；③–⑤ 是产品界面，共用同一套数据。</div>
 
     <div class="cards four">
         <div class="card">
-            <div class="icon">🩺</div>
-            <h3>① 员工后台</h3>
-            <p>控制台、预约、就诊、收费、药品库存、叫号工作台、经营问答。不同角色登录后菜单不同。</p>
-            <div class="hint">默认以管理员身份直接进入；其它角色 <code>doctor1</code> / <code>front1</code> / <code>pharm1</code>（密码都是 <code>123456</code>）从<a href="staff.html" style="color:#0F766E;text-decoration:underline">登录页</a>进</div>
-            <a class="go" href="_enter.html?role=admin&amp;to=dashboard.html">进入后台 →</a>
-        </div>
-
-        <div class="card">
-            <div class="icon">🐾</div>
-            <h3>② 宠物主人端</h3>
-            <p>看宠物档案、预约、就诊记录与账单，右下角是智能导诊。试试问「我家猫吐了」。</p>
-            <div class="hint">手机号：<code>13801234567</code><br>验证码：<code>123456</code>（演示固定码）</div>
-            <a class="go" href="_enter.html?role=owner&amp;to=portal.html">进入主人端 →</a>
-        </div>
-
-        <div class="card">
             <div class="icon">🧭</div>
-            <h3>③ 导诊工作流 · 21 节点</h3>
+            <h3>① 导诊工作流 · 21 节点</h3>
             <p>规则层和模型层是分开的：急症正则、意图路由、槽位合并、合规拦截都在代码里，只有「抽槽位」和「说人话」交给模型。下面可以直接跑一句，看它走哪条路。</p>
             <div class="hint">21 节点 / 23 条边 · 急症路径 <b>0 次模型调用</b> · 实测 0.3–0.4 秒</div>
             <div class="runbox" data-run="triage" data-compact="1"></div>
@@ -159,11 +144,35 @@
 
         <div class="card">
             <div class="icon">📊</div>
-            <h3>④ 问数工作流 · SQL + 图表</h3>
+            <h3>② 问数工作流 · SQL + 图表</h3>
             <p>员工问「这个月比上月怎么样」：拆问题 → 生成只读 SQL → 汇总 → 按图表 / 表格 / 文本三分支回包。模型不直连数据库。</p>
             <div class="hint">真实柱状图回包 · 数据来自 12-02 的库内快照</div>
             <div class="runbox" data-run="analysis" data-compact="1"></div>
             <a class="go" href="dify.html#analysis">看问数链路 →</a>
+        </div>
+
+        <div class="card">
+            <div class="icon">🩺</div>
+            <h3>③ 员工后台</h3>
+            <p>控制台、预约、就诊、收费、药品库存、叫号工作台、经营问答。不同角色登录后菜单不同。</p>
+            <div class="hint">默认以管理员身份直接进入；其它角色 <code>doctor1</code> / <code>front1</code> / <code>pharm1</code>（密码都是 <code>123456</code>）从<a href="staff.html" style="color:#0F766E;text-decoration:underline">登录页</a>进</div>
+            <a class="go" href="_enter.html?role=admin&amp;to=dashboard.html">进入后台 →</a>
+        </div>
+
+        <div class="card">
+            <div class="icon">🐾</div>
+            <h3>④ 宠物主人端</h3>
+            <p>看宠物档案、预约、就诊记录与账单，右下角是智能导诊。试试问「我家猫吐了」。</p>
+            <div class="hint">手机号：<code>13801234567</code><br>验证码：<code>123456</code>（演示固定码）</div>
+            <a class="go" href="_enter.html?role=owner&amp;to=portal.html">进入主人端 →</a>
+        </div>
+
+        <div class="card">
+            <div class="icon">📺</div>
+            <h3>⑤ 叫号大屏</h3>
+            <p>免登录，候诊区墙面屏幕。只显示号票、诊室与优先级，不显示主人姓名与手机号；急症绿色通道 P0 会置顶高亮。</p>
+            <div class="hint">适配 1080p / 4K<br>6 路同时叫号不溢出</div>
+            <a class="go" href="display.html">打开大屏 →</a>
         </div>
     </div>
 
@@ -215,7 +224,7 @@
 <script src="js/chart-block.js?v=20261206k"></script>
 <script src="js/dify-run.js?v=20261206m"></script>
 <script>
-/* 卡片 ③④ 里的运行器：和 dify.html、主人端用的是同一个引擎 */
+/* 卡片 ①② 里的运行器：和 dify.html、主人端用的是同一个引擎 */
 document.querySelectorAll('[data-run]').forEach(function (el) {
     DifyRunner.mount(el, {
         kind: el.dataset.run,

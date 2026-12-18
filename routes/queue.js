@@ -60,8 +60,9 @@ async function avgMinutes(docId) {
 }
 
 /** 取号：当天序号 +1，UNIQUE 冲突时重试 */
-async function createTicket({ ownerId, petId, docId, appointId }) {
+async function createTicket({ ownerId, petId, docId, appointId, priority }) {
     const date = todayStr();
+    const prio = ['P0', 'P1', 'P2', 'P3'].includes(priority) ? priority : 'P2';
     const conn = await db.getConnection();
     try {
         for (let attempt = 0; attempt < 3; attempt++) {
@@ -78,12 +79,12 @@ async function createTicket({ ownerId, petId, docId, appointId }) {
 
                 const [ins] = await conn.query(
                     `INSERT INTO queue_ticket
-                        (ticket_no, queue_date, owner_id, pet_id, doc_id, appoint_id, status, room)
-                     VALUES (?,?,?,?,?,?, '等待', ?)`,
-                    [ticketNo, date, ownerId, petId, docId, appointId, doc ? doc.room : null]);
+                        (ticket_no, queue_date, owner_id, pet_id, doc_id, appoint_id, status, priority, room)
+                     VALUES (?,?,?,?,?,?, '等待', ?, ?)`,
+                    [ticketNo, date, ownerId, petId, docId, appointId, prio, doc ? doc.room : null]);
 
                 await conn.commit();
-                return { id: ins.insertId, ticketNo, date };
+                return { id: ins.insertId, ticketNo, date, priority: prio };
             } catch (e) {
                 await conn.rollback();
                 if (e.code === 'ER_DUP_ENTRY' && attempt < 2) continue;   // 别人抢先取了同号，重来
@@ -129,7 +130,16 @@ router.post('/checkin', wrap(async (req, res) => {
         docId = req.body.docId ? reqInt(req.body.docId, '医生', { min: 1 }) : null;
     }
 
-    const t = await createTicket({ ownerId, petId, docId, appointId: appointmentId });
+    // 优先级：显式传入 > 预约关联的工单优先级 > 默认 P2
+    let priority = ['P0', 'P1', 'P2', 'P3'].includes(req.body.priority) ? req.body.priority : null;
+    if (!priority && appointmentId) {
+        const [[w]] = await db.query(
+            "SELECT priority FROM work_order WHERE appointment_id = ? AND status NOT IN ('已取消','爽约') ORDER BY id DESC LIMIT 1",
+            [appointmentId]);
+        if (w && w.priority) priority = w.priority;
+    }
+
+    const t = await createTicket({ ownerId, petId, docId, appointId: appointmentId, priority });
     const [[doc]] = docId ? await db.query('SELECT room FROM doctor WHERE id = ?', [docId]) : [[null]];
 
     res.status(201).json({
@@ -146,7 +156,7 @@ router.get('/today', wrap(async (req, res) => {
     const status = req.query.status && STATUS_LIST.includes(req.query.status) ? req.query.status : null;
 
     let sql = `
-        SELECT q.id, q.ticket_no, q.status, q.room, q.created_at, q.called_at, q.finished_at,
+        SELECT q.id, q.ticket_no, q.status, q.priority, q.room, q.created_at, q.called_at, q.finished_at,
                p.pet_name, p.pet_type, o.name AS owner_name, o.phone AS owner_phone,
                d.doc_name, d.id AS doc_id, q.appoint_id
           FROM queue_ticket q
@@ -158,7 +168,7 @@ router.get('/today', wrap(async (req, res) => {
 
     if (docId) { sql += ' AND q.doc_id = ?'; params.push(docId); }
     if (status) { sql += ' AND q.status = ?'; params.push(status); }
-    sql += " ORDER BY FIELD(q.status,'叫号中','就诊中','等待','过号','完成'), q.ticket_no";
+    sql += " ORDER BY FIELD(q.status,'叫号中','就诊中','等待','过号','完成'), FIELD(q.priority,'P0','P1','P2','P3'), q.ticket_no";
 
     const [rows] = await db.query(sql, params);
     const waiting = rows.filter(r => r.status === '等待').length;
@@ -176,7 +186,7 @@ router.get('/today', wrap(async (req, res) => {
 /* ---------------------------- 工作台：按医生分组 ---------------------------- */
 router.get('/board', wrap(async (req, res) => {
     const [rows] = await db.query(
-        `SELECT q.id, q.ticket_no, q.status, q.room,
+        `SELECT q.id, q.ticket_no, q.status, q.priority, q.room,
                 p.pet_name, o.name AS owner_name,
                 d.id AS doc_id, d.doc_name
            FROM queue_ticket q
@@ -184,7 +194,7 @@ router.get('/board', wrap(async (req, res) => {
            JOIN owner o ON o.id = q.owner_id
       LEFT JOIN doctor d ON d.id = q.doc_id
           WHERE q.queue_date = ?
-       ORDER BY q.ticket_no`, [todayStr()]);
+       ORDER BY FIELD(q.priority,'P0','P1','P2','P3'), q.ticket_no`, [todayStr()]);
 
     const [docs] = await db.query('SELECT id, doc_name, room, specialty FROM doctor ORDER BY id');
 
@@ -246,6 +256,17 @@ router.post('/:id/skip', wrap(async (req, res) => {
     if (t.status === '完成') throw new AppError('该号已完成');
     await db.query("UPDATE queue_ticket SET status = '过号' WHERE id = ?", [id]);
     res.json({ msg: '已置为过号' });
+}));
+
+// 调整候诊优先级：前台可把急症/高风险患者提到 P0 绿色通道，候诊队列自动置顶
+router.post('/:id/priority', wrap(async (req, res) => {
+    const id = reqInt(req.params.id, '号票ID', { min: 1 });
+    const p = String(req.body.priority || '').toUpperCase();
+    if (!['P0', 'P1', 'P2', 'P3'].includes(p)) throw new AppError('优先级只能是 P0 / P1 / P2 / P3');
+    const t = await loadTicket(id);
+    if (t.status === '完成') throw new AppError('该号已完成');
+    await db.query('UPDATE queue_ticket SET priority = ? WHERE id = ?', [p, id]);
+    res.json({ msg: p === 'P0' ? '已置为急症绿色通道（P0）' : `已调整为 ${p}`, priority: p });
 }));
 
 // 完成：号票关闭；如果是预约签到来的，同步把预约改成已完成

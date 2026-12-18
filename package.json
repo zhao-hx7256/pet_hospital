@@ -14,6 +14,8 @@
     "test:portal-ui": "node tests/portal-ui.js",
     "eval:triage": "python scripts/eval_triage.py",
     "test:paging": "node tests/paging.js",
+    "test:workbench": "node tests/workbench.test.js",
+    "test:workbench-ui": "node tests/workbench-ui.js",
     "seed:demo": "node scripts/gen_seed_v2.js",
     "cost": "node scripts/cost_probe.js"
   },
