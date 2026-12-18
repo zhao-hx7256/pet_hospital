@@ -1,18 +1,18 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <script src="js/cloud-config.js?v=20261219b"></script>
-  <script src="js/sdk/workbuddy-cloud.js?v=20261219b"></script>
-  <script src="js/cloud.js?v=20261219b"></script>
-  <script src="js/kb.js?v=20261219b"></script>
-  <script src="js/triage.js?v=20261219b"></script>
-  <script src="fixtures.js?v=20261219b"></script>
-  <script src="js/demo-api.js?v=20261219b"></script>
+  <script src="js/cloud-config.js?v=20261219c"></script>
+  <script src="js/sdk/workbuddy-cloud.js?v=20261219c"></script>
+  <script src="js/cloud.js?v=20261219c"></script>
+  <script src="js/kb.js?v=20261219c"></script>
+  <script src="js/triage.js?v=20261219c"></script>
+  <script src="fixtures.js?v=20261219c"></script>
+  <script src="js/demo-api.js?v=20261219c"></script>
 
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>经营驾驶舱 - 宠物医院管理系统</title>
-    <link rel="stylesheet" href="css/style.css?v=20261219b">
+    <link rel="stylesheet" href="css/style.css?v=20261219c">
     <style>
         .trend-up { color: #e74c3c; }
         .trend-down { color: #27ae60; }
@@ -281,7 +281,7 @@
                 <div class="panel">
                     <div class="panel-head">
                         <h2>📋 最近预约</h2>
-                        <a href="appointments.html?v=20261219b">查看全部 →</a>
+                        <a href="appointments.html?v=20261219c">查看全部 →</a>
                     </div>
                     <div class="table-wrap">
                         <table>
@@ -345,8 +345,8 @@
         </div>
     </div>
 
-    <script src="js/api.js?v=20261219b"></script>
-    <script src="js/ai-chat.js?v=20261219b"></script>
+    <script src="js/api.js?v=20261219c"></script>
+    <script src="js/ai-chat.js?v=20261219c"></script>
     <script>
         if (!App.initPage('dashboard')) throw new Error('未登录');
 
@@ -419,11 +419,11 @@
             // 提醒
             const st = s.stockAlerts;
             const alertRows = [
-                { label: '💊 药品已过期', val: st.expired, cls: st.expired > 0 ? 'danger' : 'ok', href: 'medicines.html?v=20261219b' },
-                { label: '⏳ 30 天内到期', val: st.expiring, cls: st.expiring > 0 ? 'warn' : 'ok', href: 'medicines.html?v=20261219b' },
-                { label: '📦 库存不足（<10）', val: st.lowStock, cls: st.lowStock > 0 ? 'warn' : 'ok', href: 'medicines.html?v=20261219b' },
-                { label: '📅 待就诊预约', val: s.pendingAppointments, cls: s.pendingAppointments > 0 ? 'warn' : 'ok', href: 'appointments.html?v=20261219b' },
-                { label: '💰 未收款账单', val: s.unpaidCount, cls: s.unpaidCount > 0 ? 'warn' : 'ok', href: 'bills.html?v=20261219b' }
+                { label: '💊 药品已过期', val: st.expired, cls: st.expired > 0 ? 'danger' : 'ok', href: 'medicines.html?v=20261219c' },
+                { label: '⏳ 30 天内到期', val: st.expiring, cls: st.expiring > 0 ? 'warn' : 'ok', href: 'medicines.html?v=20261219c' },
+                { label: '📦 库存不足（<10）', val: st.lowStock, cls: st.lowStock > 0 ? 'warn' : 'ok', href: 'medicines.html?v=20261219c' },
+                { label: '📅 待就诊预约', val: s.pendingAppointments, cls: s.pendingAppointments > 0 ? 'warn' : 'ok', href: 'appointments.html?v=20261219c' },
+                { label: '💰 未收款账单', val: s.unpaidCount, cls: s.unpaidCount > 0 ? 'warn' : 'ok', href: 'bills.html?v=20261219c' }
             ];
             document.getElementById('alertList').innerHTML = alertRows.map(r => `
                 <div class="alert-row ${r.cls}" style="cursor:pointer" onclick="location.href='${r.href}'">
@@ -689,7 +689,7 @@
                         <div class="mr-item-sum">${esc(it.summary || '（无摘要）')}</div>
                         <div class="mr-item-meta">${meta}</div>
                     </div>
-                    <a class="mr-go" href="consult.html?id=${it.id}&v=20261219b">去处理 →</a>
+                    <a class="mr-go" href="consult.html?id=${it.id}&v=20261219c">去处理 →</a>
                 </div>`;
             }).join('');
         }

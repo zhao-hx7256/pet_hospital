@@ -1036,7 +1036,7 @@
         el.innerHTML = '<button type="button" id="demo-badge-btn">在线演示 ⓘ</button>'
             + '<div id="demo-badge-body"><b>数据为真实运行快照</b>'
             + '<span>AI 回复为实录回放，写操作仅在本页生效。</span>'
-            + '<a href="index.html?v=20261219b">返回入口 →</a><a href="dify.html?v=20261219b">两个 Dify 工作流 →</a></div>';
+            + '<a href="index.html?v=20261219c">返回入口 →</a><a href="dify.html?v=20261219c">两个 Dify 工作流 →</a></div>';
         // 收起态只占一个小胶囊，避免挡住页面右下角的「智能导诊」按钮
         el.setAttribute('style', [
             'position:fixed', 'left:16px', 'bottom:16px', 'z-index:99999',

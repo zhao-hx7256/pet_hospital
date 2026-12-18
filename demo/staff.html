@@ -1,18 +1,18 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <script src="js/cloud-config.js?v=20261219b"></script>
-  <script src="js/sdk/workbuddy-cloud.js?v=20261219b"></script>
-  <script src="js/cloud.js?v=20261219b"></script>
-  <script src="js/kb.js?v=20261219b"></script>
-  <script src="js/triage.js?v=20261219b"></script>
-  <script src="fixtures.js?v=20261219b"></script>
-  <script src="js/demo-api.js?v=20261219b"></script>
+  <script src="js/cloud-config.js?v=20261219c"></script>
+  <script src="js/sdk/workbuddy-cloud.js?v=20261219c"></script>
+  <script src="js/cloud.js?v=20261219c"></script>
+  <script src="js/kb.js?v=20261219c"></script>
+  <script src="js/triage.js?v=20261219c"></script>
+  <script src="fixtures.js?v=20261219c"></script>
+  <script src="js/demo-api.js?v=20261219c"></script>
 
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>登录 - 宠物医院管理系统</title>
-    <link rel="stylesheet" href="css/style.css?v=20261219b">
+    <link rel="stylesheet" href="css/style.css?v=20261219c">
     <style>
         body {
             height: 100vh;
@@ -81,13 +81,13 @@
             演示账号已预填：admin / 123456（管理员），直接点登录即可<br>
             其它角色：doctor1（医生）、front1（前台）、pharm1（药房管理员）<br>
             员工账号密码都是 123456，不同角色登录后菜单不同
-            <a href="portal.html?v=20261219b" style="display:block;margin-top:12px;color:#0F766E;text-decoration:none;font-weight:600;">
+            <a href="portal.html?v=20261219c" style="display:block;margin-top:12px;color:#0F766E;text-decoration:none;font-weight:600;">
                 🐾 我是宠物主人，用手机号登录 →
             </a>
         </div>
     </div>
 
-    <script src="js/api.js?v=20261219b"></script>
+    <script src="js/api.js?v=20261219c"></script>
     <script>
         const btn = document.getElementById('loginBtn');
         const errEl = document.getElementById('errorMsg');
@@ -114,7 +114,7 @@
                 localStorage.setItem('role', data.role);
                 localStorage.setItem('name', data.name);
                 localStorage.setItem('kind', data.kind || 'staff');
-                location.href = data.kind === 'owner' ? 'portal.html?v=20261219b' : 'dashboard.html?v=20261219b';
+                location.href = data.kind === 'owner' ? 'portal.html?v=20261219c' : 'dashboard.html?v=20261219c';
             } catch (err) {
                 showError(err.message);
                 btn.disabled = false;
@@ -137,7 +137,7 @@
             var role = localStorage.getItem('role');
 
             if (tk && (kind === 'staff' || (role && role !== '主人'))) {
-                location.href = 'dashboard.html?v=20261219b';
+                location.href = 'dashboard.html?v=20261219c';
                 return;
             }
             if (tk && role === '主人') {
