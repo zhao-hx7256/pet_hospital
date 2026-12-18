@@ -1,0 +1,30 @@
+# 密钥不进镜像：云端用平台环境变量注入
+.env
+.env.local
+.env.*.local
+deploy/.env
+
+# 依赖与本地数据
+node_modules
+npm-debug.log*
+
+# 版本库 / 工具 / 临时
+.git
+.gitignore
+.workbuddy
+*.genie
+.wbapp_*
+tmp
+bak
+backup_*
+miniotestclone
+
+# 非运行时资产
+demo
+assets
+docs
+tests
+scripts
+sql
+_edit*.py
+generate_report.js

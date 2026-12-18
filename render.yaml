@@ -1,0 +1,39 @@
+# Render Blueprint：一键部署完整系统（Express + 外部 TiDB + Dify Cloud）
+# 使用：Render 控制台 → New → Blueprint → 选 zhao-hx7256/pet_hospital 仓库
+# 部署后在 Render 的 Environment 页填写所有 sync:false 的变量。
+services:
+  - type: web
+    name: pet-hospital
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /
+    envVars:
+      # 数据库：TiDB Cloud Starter（见 docs/DEPLOY.md 第 1 步）
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        value: "4000"
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_NAME
+        value: pet_hospital
+      - key: DB_SSL
+        value: "true"
+      # 登录令牌：Render 自动生成随机值
+      - key: JWT_SECRET
+        generateValue: true
+      # Dify Cloud（见 docs/DEPLOY.md 第 2 步）
+      - key: DIFY_BASE_URL
+        value: https://api.dify.ai/v1
+      - key: DIFY_TRIAGE_KEY
+        sync: false
+      - key: DIFY_ANALYSIS_KEY
+        sync: false
+      - key: DIFY_TIMEOUT_MS
+        value: "180000"
+      # 演示库是假数据，主人验证码保持演示模式（验证码直接返回给页面）
+      - key: OWNER_CODE_DEMO
+        value: "1"

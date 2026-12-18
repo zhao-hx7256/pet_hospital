@@ -1,0 +1,55 @@
+# 一台服务器自建（Oracle Always Free / 轻量云 / 学生机）用：
+#   cd deploy && cp .env.example .env   # 改密码与 Dify 配置
+#   docker compose up -d --build
+# 启动后：http://服务器IP:3000
+# Dify 社区版按官方 docker compose 单独起（建议先看 docs/DEPLOY.md），
+# 这里只负责 Node 应用 + MySQL 8（首次启动自动导入 sql/cloud/tidb_import.clean.sql）。
+services:
+  db:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?请在 deploy/.env 设置 DB_ROOT_PASSWORD}
+      MYSQL_DATABASE: pet_hospital
+      TZ: Asia/Shanghai
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_general_ci
+    volumes:
+      - db_data:/var/lib/mysql
+      - ../sql/cloud/tidb_import.clean.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  app:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_USER: root
+      DB_PASSWORD: ${DB_ROOT_PASSWORD:?请在 deploy/.env 设置 DB_ROOT_PASSWORD}
+      DB_NAME: pet_hospital
+      DB_SSL: "false"
+      JWT_SECRET: ${JWT_SECRET:?请在 deploy/.env 设置 JWT_SECRET}
+      DIFY_BASE_URL: ${DIFY_BASE_URL:-http://host.docker.internal/v1}
+      DIFY_TRIAGE_KEY: ${DIFY_TRIAGE_KEY:-}
+      DIFY_ANALYSIS_KEY: ${DIFY_ANALYSIS_KEY:-}
+      DIFY_TIMEOUT_MS: "180000"
+      OWNER_CODE_DEMO: "1"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db_data:
