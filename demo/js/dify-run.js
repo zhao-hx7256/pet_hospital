@@ -201,7 +201,7 @@
                         meta: r.meta || null, ms: ms
                     }, null, 2))
                     + '</pre></details>'
-                    + (compact ? '<a class="dr-link" href="dify.html?v=20261219c">看这个结果对应哪几个节点 →</a>' : '')
+                    + (compact ? '<a class="dr-link" href="dify.html?v=20261219d">看这个结果对应哪几个节点 →</a>' : '')
                     + '</div>';
             }).catch(function (e) {
                 var msg = (e && e.message) || String(e);

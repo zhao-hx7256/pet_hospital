@@ -1,18 +1,18 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <script src="js/cloud-config.js?v=20261219c"></script>
-  <script src="js/sdk/workbuddy-cloud.js?v=20261219c"></script>
-  <script src="js/cloud.js?v=20261219c"></script>
-  <script src="js/kb.js?v=20261219c"></script>
-  <script src="js/triage.js?v=20261219c"></script>
-  <script src="fixtures.js?v=20261219c"></script>
-  <script src="js/demo-api.js?v=20261219c"></script>
+  <script src="js/cloud-config.js?v=20261219d"></script>
+  <script src="js/sdk/workbuddy-cloud.js?v=20261219d"></script>
+  <script src="js/cloud.js?v=20261219d"></script>
+  <script src="js/kb.js?v=20261219d"></script>
+  <script src="js/triage.js?v=20261219d"></script>
+  <script src="fixtures.js?v=20261219d"></script>
+  <script src="js/demo-api.js?v=20261219d"></script>
 
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>咨询工作台 - 宠物医院院内工作台</title>
-    <link rel="stylesheet" href="css/style.css?v=20261219c">
+    <link rel="stylesheet" href="css/style.css?v=20261219d">
     <style>
         html, body { height: 100%; }
         .container { height: calc(100vh - 60px); }
@@ -366,7 +366,7 @@
         </div>
     </div>
 
-    <script src="js/api.js?v=20261219c"></script>
+    <script src="js/api.js?v=20261219d"></script>
     <script>
     (function () {
         if (!App.initPage('consult')) return;
@@ -670,7 +670,7 @@
                         f.missing_fields.map(k => '<span class="miss-chip">' + esc(FIELD_LABEL[k] || k) + '</span>').join('') + '</div>';
                 }
                 if (f.flagged) html += '<div class="flag-box">🚩 红旗预警：' + esc(f.flag_note || '命中红旗项') + '</div>';
-                html += '<button class="side-btn soft" onclick="location.href=\'intake.html?id=' + f.id + '&v=20261219c\'">查看 / 编辑预检单</button>';
+                html += '<button class="side-btn soft" onclick="location.href=\'intake.html?id=' + f.id + '&v=20261219d\'">查看 / 编辑预检单</button>';
                 html += '<div class="form-hint" style="margin-top:6px">H5 链接：intake-h5.html?token=' + esc(f.token) + '</div>';
             } else {
                 html += '<div style="font-size:12.5px;color:#6b7f7c;line-height:1.6">尚未生成预检单。可从本次会话自动预填疫苗、呕吐、排便、精神食欲等字段，或转工单时自动生成。</div>' +

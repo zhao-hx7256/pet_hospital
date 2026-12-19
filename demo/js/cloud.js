@@ -87,7 +87,10 @@
                 stream_options: { include_usage: true },
                 temperature: typeof o.temperature === 'number' ? o.temperature : 0.3
             };
-            if (o.maxTokens) req.max_tokens = o.maxTokens;
+            /* 云端的免费模型是思考型：会在 reasoning_content 里先花掉一部分 token。
+               预算给小了会全部耗在思考上、content 为空（finish_reason=length），
+               所以这里给足正文预算，并在 content 仍为空时翻倍重试一次。 */
+            req.max_tokens = Math.max(o.maxTokens || 0, 2048);
             if (o.signal) req.signal = o.signal;
             if (o.json) req.response_format = { type: 'json_object' };
 
@@ -107,11 +110,32 @@
                 })();
             };
 
+            var emptyErr = function () {
+                var e = new Error('模型只返回了思考过程，没有生成正文，请再试一次');
+                e.noRetry = true;
+                return e;
+            };
+
+            var runWithBudget = function () {
+                return run().then(function (res) {
+                    if (res.text && res.text.trim()) return res;
+                    if (req.max_tokens < 4096) {
+                        req.max_tokens = 4096;
+                        return run().then(function (r2) {
+                            if (r2.text && r2.text.trim()) return r2;
+                            throw emptyErr();
+                        });
+                    }
+                    throw emptyErr();
+                });
+            };
+
             /* 冷启动或网络抖动时重试一次，只对「一个字都没出」的情况重试 */
-            return run().catch(function (err) {
+            return runWithBudget().catch(function (err) {
+                if (err && err.noRetry) throw err;
                 var code = (err && err.error && err.error.code) || '';
                 if (/^quota_/.test(code) || /^auth_/.test(code) || /^request_/.test(code)) throw err;
-                return run();
+                return runWithBudget();
             });
         });
     }

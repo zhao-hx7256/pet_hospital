@@ -1,18 +1,18 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <script src="js/cloud-config.js?v=20261219c"></script>
-  <script src="js/sdk/workbuddy-cloud.js?v=20261219c"></script>
-  <script src="js/cloud.js?v=20261219c"></script>
-  <script src="js/kb.js?v=20261219c"></script>
-  <script src="js/triage.js?v=20261219c"></script>
-  <script src="fixtures.js?v=20261219c"></script>
-  <script src="js/demo-api.js?v=20261219c"></script>
+  <script src="js/cloud-config.js?v=20261219d"></script>
+  <script src="js/sdk/workbuddy-cloud.js?v=20261219d"></script>
+  <script src="js/cloud.js?v=20261219d"></script>
+  <script src="js/kb.js?v=20261219d"></script>
+  <script src="js/triage.js?v=20261219d"></script>
+  <script src="fixtures.js?v=20261219d"></script>
+  <script src="js/demo-api.js?v=20261219d"></script>
 
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>预约工单中心 - 宠物医院院内工作台</title>
-    <link rel="stylesheet" href="css/style.css?v=20261219c">
+    <link rel="stylesheet" href="css/style.css?v=20261219d">
     <style>
         .wo-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 18px; flex-wrap: wrap; }
         .wo-top h2 { font-size: 20px; color: var(--text); display: flex; align-items: center; gap: 8px; }
@@ -200,7 +200,7 @@
         </div>
     </div>
 
-    <script src="js/api.js?v=20261219c"></script>
+    <script src="js/api.js?v=20261219d"></script>
     <script>
     (function () {
         if (!App.initPage('workorders')) return;
@@ -293,7 +293,7 @@
                 const acts = (STATUS_FLOW[w.status] || []).map(a =>
                     '<button class="btn-sm ' + a.cls + '" data-act="' + a.act + '" data-id="' + w.id + '" data-conflict="' + (w.conflict_flag ? '1' : '0') + '" data-note="' + esc(w.conflict_note || '') + '" data-status="' + esc(w.status) + '">' + a.text + '</button>').join('');
                 const intakeHtml = w.intake_form_id
-                    ? '<a class="intake-link" href="intake.html?id=' + w.intake_form_id + '&v=20261219c">' +
+                    ? '<a class="intake-link" href="intake.html?id=' + w.intake_form_id + '&v=20261219d">' +
                       '<span class="progress-mini"><i class="' + (w.intake_completeness < 100 ? 'warn' : '') + '" style="width:' + (w.intake_completeness || 0) + '%"></i></span>' +
                       (w.intake_completeness || 0) + '%' + (w.intake_flagged ? ' 🚩' : '') + '</a>'
                     : '<span class="ok-tag">—</span>';
